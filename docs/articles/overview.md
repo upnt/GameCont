@@ -79,6 +79,7 @@ GameCont/
 │  ├─ Igdb/                         IGDB との通信、照合、認証情報の保存
 │  └─ Scanners/                     ストアごとのゲーム検出
 ├─ tests/                           単体テスト
+├─ assets/                          アプリのアイコン（SVG から ICO を作る）
 ├─ installer/                       インストーラー（Inno Setup）
 └─ docs/                            このドキュメント（DocFX）
 ```

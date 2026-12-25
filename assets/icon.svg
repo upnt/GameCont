@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 256 256">
+  <title>GameCont</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6BA3FF"/>
+      <stop offset="1" stop-color="#2F6BE0"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#bg)" d="M64 8 H192 A56 56 0 0 1 248 64 V192 A56 56 0 0 1 192 248 H64 A56 56 0 0 1 8 192 V64 A56 56 0 0 1 64 8 Z"/>
+  <path fill="#FFFFFF" fill-rule="evenodd" d="M84 72 H172 C201 72 216 90 221 116 L232 170 C237 199 205 212 187 190 L171 170 H85 L69 190 C51 212 19 199 24 170 L35 116 C40 90 55 72 84 72 Z M78 96 V112 H62 V130 H78 V146 H96 V130 H112 V112 H96 V96 Z M147 133 A13 13 0 1 0 173 133 A13 13 0 1 0 147 133 Z M171 107 A13 13 0 1 0 197 107 A13 13 0 1 0 171 107 Z"/>
+</svg>
