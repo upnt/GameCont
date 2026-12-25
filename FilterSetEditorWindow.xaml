@@ -112,12 +112,6 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
     <StackPanel Margin="26,22,26,24">
         <TextBlock x:Name="HeaderText" Text="フィルターセットを作成" FontSize="20" FontWeight="SemiBold"/>
-        <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,6,0,0"
-                   Text="タグの条件に当てはまるゲームが自動で表示されます。1 本のゲームが複数のフィルターセットに入ることもあります。"/>
-        <Border x:Name="NoteBorder" Margin="0,12,0,0" Padding="12,8" CornerRadius="6" Background="#1A2233"
-                BorderBrush="#2A3A5C" BorderThickness="1">
-            <TextBlock x:Name="NoteText" TextWrapping="Wrap" Foreground="#B8CCF0" LineHeight="20"/>
-        </Border>
 
         <TextBlock Style="{StaticResource FieldLabel}" Text="名前"/>
         <TextBox x:Name="NameBox"/>
@@ -139,9 +133,6 @@
                 <TextBlock x:Name="PreviewNames" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
             </StackPanel>
         </Border>
-
-        <TextBlock Foreground="#5C6370" FontSize="11" Margin="0,8,0,0" TextWrapping="Wrap"
-                   Text="非表示のゲームは、第 1 層で「状態: 非表示」を含める条件があるフィルターセットにだけ入ります（「その他」には入りません）。"/>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
             <Button Content="キャンセル" IsCancel="True" MinWidth="100" Margin="0,0,8,0"/>
