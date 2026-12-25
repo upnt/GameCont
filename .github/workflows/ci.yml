@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: dotnet test tests/GameCont.Tests -c Release -warnaserror
+
+  # リリースのときに初めて壊れていると気付かないよう、インストーラーも毎回作って試す
+  installer:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./installer/build.ps1 -Version 0.0.0-ci
+      - run: ./installer/test.ps1 -Installer artifacts/GameCont-0.0.0-ci-setup.exe

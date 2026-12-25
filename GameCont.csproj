@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>GameCont</RootNamespace>
+    <AssemblyName>GameCont</AssemblyName>
+    <Product>GameCont</Product>
+    <Copyright>Copyright (c) 2026 upnt</Copyright>
+    <!-- リリースの番号はタグから渡す（installer/build.ps1）。ここは手元でビルドしたときの値 -->
+    <Version>0.0.0-dev</Version>
+    <!-- 下のフォルダーにある別プロジェクトや生成物を取り込まない -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests/**;artifacts/**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,6 @@
+GameCont は MIT License で提供します。
+
+このインストーラーには、GameCont を動かすための Microsoft .NET ランタイムが含まれています。その一部のファイルには「Microsoft .NET Library License」と「Windows SDK License」（https://learn.microsoft.com/legal/windows-sdk/license）が適用されます。インストールするには、下に示す GameCont のライセンスと、これらの条件に同意してください。
+
+GameCont は個人が開発しているアプリです。Valve（Steam）、Epic Games、GOG、Ubisoft、Blizzard Entertainment（Battle.net）、Twitch（IGDB）、Microsoft とは関係がなく、各社の承認や後援を受けたものではありません。
+

@@ -1,0 +1,43 @@
+name: Release
+
+# v1.2.3 / v1.2.3-beta.1 のタグを push すると、インストーラーを下書きの Release に載せる。公開は手動で行う
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check tag
+        run: |
+          if ($env:TAG -cnotmatch '^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$') {
+            throw "タグは v1.2.3 か v1.2.3-beta.1 の形にしてください: $env:TAG"
+          }
+          git merge-base --is-ancestor HEAD origin/main
+          if ($LASTEXITCODE -ne 0) { throw "$env:TAG は main に含まれていません" }
+          "VERSION=$($env:TAG.Substring(1))" >> $env:GITHUB_ENV
+
+      - run: dotnet test tests/GameCont.Tests -c Release -warnaserror
+
+      # コード署名をするときは、build.ps1 の publish とインストーラー作成の直後に署名を足す
+      - run: ./installer/build.ps1 -Version $env:VERSION
+      - run: ./installer/test.ps1 -Installer "artifacts/GameCont-$env:VERSION-setup.exe"
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $options = @('--draft', '--verify-tag', '--generate-notes', '--title', $env:TAG)
+          if ($env:VERSION.Contains('-')) { $options += '--prerelease' }
+          gh release create $env:TAG "artifacts/GameCont-$env:VERSION-setup.exe" artifacts/SHA256SUMS.txt @options

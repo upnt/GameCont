@@ -1,0 +1,34 @@
+- name: 使い方
+  items:
+    - name: 対応アプリと読み取る情報
+      href: supported-apps.md
+    - name: タグとフィルターセット
+      href: filters.md
+    - name: IGDB の設定
+      href: igdb.md
+- name: 設計
+  items:
+    - name: 1. 概要
+      href: overview.md
+    - name: 2. 全体構成
+      href: architecture.md
+    - name: 3. 各レイヤーの設計
+      items:
+        - name: Models（データ）
+          href: models.md
+        - name: Services（処理）
+          href: services.md
+        - name: Scanners（ゲーム検出）
+          href: scanners.md
+        - name: UI（画面）
+          href: ui.md
+    - name: 4. 主要な処理の流れ
+      href: flows.md
+    - name: 5. データ保存形式
+      href: data.md
+    - name: 6. 拡張方法
+      href: extending.md
+    - name: 7. 既知の制限・今後の課題
+      href: limitations.md
+    - name: 8. リリース
+      href: releasing.md

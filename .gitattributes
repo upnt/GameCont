@@ -1,0 +1,5 @@
+* text=auto
+*.png binary
+# 原文のまま残す
+installer/licenses/*-license.txt -text
+installer/licenses/*-notices.txt -text

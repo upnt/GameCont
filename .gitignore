@@ -1,0 +1,8 @@
+bin/
+obj/
+.vs/
+*.user
+docs/_site/
+docs/api/
+artifacts/
+TestResults/
