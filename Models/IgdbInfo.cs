@@ -20,5 +20,8 @@ public class IgdbInfo
     /// <summary>最大プレイ人数（オンラインとローカルの大きいほう）。IGDB に情報がなければ null</summary>
     public int? MaxPlayers { get; set; }
 
+    /// <summary>IGDB にある画像の URL。ストアの画像が無いゲームのカバーに使う</summary>
+    public string? CoverUrl { get; set; }
+
     public List<Tag> Tags { get; set; } = [];
 }

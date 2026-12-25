@@ -14,6 +14,7 @@ public class Game : INotifyPropertyChanged
     string? _iconPath;
     string? _coverUrl;
     string? _customCover;
+    IgdbInfo? _igdb;
     bool _isFavorite;
     bool _isHidden;
     bool _isRunning;
@@ -121,7 +122,11 @@ public class Game : INotifyPropertyChanged
     }
 
     /// <summary>IGDB から取得した情報。未取得なら null</summary>
-    public IgdbInfo? Igdb { get; set; }
+    public IgdbInfo? Igdb
+    {
+        get => _igdb;
+        set { _igdb = value; Notify(); Notify(nameof(DisplayCover)); }
+    }
 
     /// <summary>
     /// ユーザーが入力した遊べる人数（「1, 4」「2-4」「8+」など。<see cref="PlayerCounts"/> の書式）。
@@ -186,8 +191,12 @@ public class Game : INotifyPropertyChanged
     [JsonIgnore]
     public string DisplayName => string.IsNullOrWhiteSpace(CustomName) ? Name : CustomName;
 
+    /// <summary>カードに出す画像。ユーザーの設定 → ストアの画像 → IGDB の画像の順に使う</summary>
     [JsonIgnore]
-    public string? DisplayCover => string.IsNullOrWhiteSpace(CustomCover) ? CoverUrl : CustomCover;
+    public string? DisplayCover =>
+        !string.IsNullOrWhiteSpace(CustomCover) ? CustomCover
+        : !string.IsNullOrWhiteSpace(CoverUrl) ? CoverUrl
+        : Igdb?.CoverUrl;
 
     [JsonIgnore]
     public string Initial => DisplayName.Length > 0 ? DisplayName[..1].ToUpperInvariant() : "?";

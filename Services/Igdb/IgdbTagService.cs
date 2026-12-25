@@ -20,15 +20,17 @@ public sealed partial class IgdbTagService(IgdbClient client)
     /// 2: 名前検索で先頭の候補を採用せず、名前の近さで選ぶようにした
     /// 3: キーワードの同義語表を導入した（pvp / online pvp / competitive → 対人戦 など）
     /// 4: 最大プレイ人数を取得するようにした
+    /// 5: 画像を取得するようにした
     /// </summary>
-    public const int MatcherVersion = 4;
+    public const int MatcherVersion = 5;
 
     /// <summary>名前の近さ（0〜1）がこれ未満の候補は採用しない</summary>
     const double MinNameSimilarity = 0.8;
 
     const string DetailFields =
         "fields name,genres.name,themes.name,game_modes.name,player_perspectives.name," +
-        "keywords.name,franchise.name,franchises.name,collections.name,multiplayer_modes.*;";
+        "keywords.name,franchise.name,franchises.name,collections.name,multiplayer_modes.*," +
+        "artworks.image_id,screenshots.image_id,cover.image_id;";
 
     /// <summary>保存済みの認証情報からサービスを作る。未設定なら null</summary>
     public static IgdbTagService? FromStoredCredentials() =>
@@ -211,6 +213,7 @@ public sealed partial class IgdbTagService(IgdbClient client)
                     GameId = id,
                     MatchedName = g.TryGetProperty("name", out var n) ? n.GetString() : null,
                     MaxPlayers = MaxPlayersOf(g),
+                    CoverUrl = CoverUrlOf(g),
                     Tags = BuildTags(g),
                 };
             }
@@ -235,6 +238,21 @@ public sealed partial class IgdbTagService(IgdbClient client)
             }
         }
         return max > 1 ? max : null;
+    }
+
+    /// <summary>カードは横長なので、アートワーク → スクリーンショット → 縦長のカバーの順に使う</summary>
+    public static string? CoverUrlOf(JsonElement game)
+    {
+        foreach (var field in new[] { "artworks", "screenshots", "cover" })
+        {
+            if (!game.TryGetProperty(field, out var value)) continue;
+            var image = value.ValueKind == JsonValueKind.Array ? value.EnumerateArray().FirstOrDefault() : value;
+            if (image.ValueKind == JsonValueKind.Object && image.TryGetProperty("image_id", out var v)
+                && v.ValueKind == JsonValueKind.String && v.GetString() is { Length: > 0 } id
+                && id.All(c => char.IsAsciiLetterOrDigit(c) || c == '_'))
+                return $"https://images.igdb.com/igdb/image/upload/{(field == "cover" ? "t_cover_big" : "t_screenshot_med")}/{id}.jpg";
+        }
+        return null;
     }
 
     static List<Tag> BuildTags(JsonElement game)

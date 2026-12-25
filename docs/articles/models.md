@@ -36,7 +36,7 @@
 | プロパティ | 内容 |
 | --- | --- |
 | `DisplayName` | `CustomName` があればそれを、なければ `Name` を返す |
-| `DisplayCover` | `CustomCover` があればそれを、なければ `CoverUrl` を返す |
+| `DisplayCover` | `CustomCover`、`CoverUrl`、`Igdb.CoverUrl` のうち、最初にあるものを返す |
 | `Initial` | 表示名の先頭 1 文字。アイコンが無いときにカードに大きく表示する |
 | `PlatformBrush` | プラットフォームの色（`PlatformInfo.GetBrush`） |
 | `Icon` | `IconPath`（なければ `ExecutablePath`）から取り出したアイコン。初めて参照されたときに読み込む |
