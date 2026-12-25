@@ -35,7 +35,7 @@ flowchart LR
 | ゲーム情報 | `appmanifest_*.acf` の `appid`、`name`、`installdir` |
 | 除外 | `appid` が数字だけでないもの（不正なマニフェスト）、ゲームではないアプリ（appid `228980`、`1070560`、`1391110`、`1628350`）、名前が `Proton`、`Steam Linux Runtime`、`Steamworks`、`SteamVR` で始まるもの |
 | 起動 | `steam://rungameid/<appid>` |
-| カバー画像 | 次の順に探す：`appcache\librarycache\<appid>_header.jpg` → `appcache\librarycache\<appid>\` 以下の `header.jpg` → Steam の CDN（`https://cdn.cloudflare.steamstatic.com/steam/apps/<appid>/header.jpg`） |
+| カバー画像 | 次の順に探す：`appcache\librarycache\<appid>_header.jpg` → `appcache\librarycache\<appid>\` 以下の `header*.jpg`、`library_header*.jpg`、`library_hero*.jpg`、縦長の画像（`_japanese` のような言語付きの名前も含む） → Steam の CDN（`https://cdn.cloudflare.steamstatic.com/steam/apps/<appid>/header.jpg`） |
 
 VDF/ACF は Valve 独自の `"キー" "値"` 形式のテキストです。`ScannerUtil` の正規表現で、キーと値の組を取り出しています。
 
@@ -48,6 +48,7 @@ VDF/ACF は Valve 独自の `"キー" "値"` 形式のテキストです。`Scan
 | 除外 | DLC（`MainGameAppName` が `AppName` と違う）、インストール途中（`bIsIncompleteInstall`）、`AppCategories` に `games` を含まないもの |
 | 起動 | `com.epicgames.launcher://apps/<CatalogNamespace>%3A<CatalogItemId>%3A<AppName>?action=launch&silent=true`（各値は URI 用にエスケープする） |
 | アイコン | `InstallLocation` + `LaunchExecutable` の実行ファイル |
+| カバー画像 | 同じデータフォルダーの `Catalog\catcache.bin`（Base64 の JSON）から、`CatalogItemId` が同じアイテムの `keyImages` の URL を使う。横長の `DieselGameBox` を優先し、縮小版を取得する |
 
 ### GOG（`GogScanner`）
 

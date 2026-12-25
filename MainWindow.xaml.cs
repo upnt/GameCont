@@ -295,8 +295,7 @@ public partial class MainWindow : Window
     /// <param name="parent">親のフィルターセット（「その他」の場合もある）。第 1 層なら木（まだ一覧に無い木なら、保存時に足す）</param>
     /// <param name="draft">新規作成時の初期値</param>
     /// <param name="insertAt">新規作成時に兄弟の中で置く位置（省略時は最後）</param>
-    /// <param name="note">画面上部の案内。省略時は配置先から作る</param>
-    void OpenNodeEditor(FilterSet? node, FilterSet parent, FilterSet? draft = null, int? insertAt = null, string? note = null)
+    void OpenNodeEditor(FilterSet? node, FilterSet parent, FilterSet? draft = null, int? insertAt = null)
     {
         var trees = _library.Forest.Trees;
         var siblings = parent.Children;
@@ -309,11 +308,7 @@ public partial class MainWindow : Window
             .Where(g => isRoot ? draftNode.Matches(g) : draftNode.MatchesConditions(g))
             .ToList();
 
-        note ??= !isRoot
-            ? $"「{parent.Name}」のゲームを、この条件でさらに絞り込みます。同じ階層のほかのフィルターセットと重複してもかまいません。"
-            : $"「{parent.Name}」の第 1 層のフィルターセットです。ほかのフィルターセットと重複してもかまいません。どれにも当てはまらないゲームは「その他」に入ります。";
-
-        var dialog = new FilterSetEditorWindow(node, _library, Preview, draft, note) { Owner = this };
+        var dialog = new FilterSetEditorWindow(node, _library, Preview, draft) { Owner = this };
         if (dialog.ShowDialog() != true || dialog.Result == null) return;
 
         if (node == null) siblings.Insert(position, dialog.Result);
@@ -448,8 +443,7 @@ public partial class MainWindow : Window
         {
             // 「その他」は条件を持たないので、絞り込みの条件だけで、その階層の最後（「その他」の直前）に置く
             var owner = forest.OwnerOfOther(selected)!;
-            OpenNodeEditor(null, owner, new FilterSet { Name = ChipsName(), MatchAll = true, Conditions = chips },
-                note: $"「{selected.Name}」と同じ階層に保存します。当てはまるゲームは「{selected.Name}」から外れます。ほかのフィルターセットに入っているゲームも、条件に合えば重複して入ります。");
+            OpenNodeEditor(null, owner, new FilterSet { Name = ChipsName(), MatchAll = true, Conditions = chips });
             return;
         }
 
@@ -458,8 +452,7 @@ public partial class MainWindow : Window
         var siblings = forest.ListContaining(selected)!;
         OpenNodeEditor(null, parent,
             new FilterSet { Name = $"{selected.Name}・{ChipsName()}", MatchAll = true, Conditions = selected.ConditionsAndAlso(chips) },
-            insertAt: siblings.IndexOf(selected) + 1,
-            note: $"「{selected.Name}」の条件に絞り込みを足したものを、同じ階層に保存します。「{selected.Name}」の中身は変わらず、当てはまるゲームは両方に入ります。");
+            insertAt: siblings.IndexOf(selected) + 1);
     }
 
     // ---- イベント ----

@@ -23,9 +23,8 @@ public partial class FilterSetEditorWindow : Window
     /// <param name="filterSet">編集するフィルターセット。新規なら null</param>
     /// <param name="preview">条件を渡すと、このフィルターセットに当てはまるゲームを返す（親の絞り込みを考慮済み）</param>
     /// <param name="draft">新規作成時の初期値（絞り込みから保存するときなど）</param>
-    /// <param name="note">画面上部の案内（配置先の説明など）</param>
     public FilterSetEditorWindow(FilterSet? filterSet, LibraryService library, Func<FilterSet, IReadOnlyList<Game>> preview,
-        FilterSet? draft, string note)
+        FilterSet? draft)
     {
         _filterSet = filterSet;
         _library = library;
@@ -43,7 +42,6 @@ public partial class FilterSetEditorWindow : Window
         var source = filterSet ?? draft;
         Title = HeaderText.Text = filterSet != null ? "フィルターセットを編集" : "フィルターセットを作成";
         NameBox.Text = source?.Name ?? "";
-        NoteText.Text = note;
 
         _root = GroupVM.From(source?.Conditions ?? [], source?.MatchAll ?? true, depth: 1);
         if (_root.Items.Count == 0) _root.Add(new ConditionRow([]));

@@ -8,6 +8,7 @@
     <UseWPF>true</UseWPF>
     <RootNamespace>GameCont</RootNamespace>
     <AssemblyName>GameCont</AssemblyName>
+    <ApplicationIcon>assets/icon.ico</ApplicationIcon>
     <Product>GameCont</Product>
     <Copyright>Copyright (c) 2026 upnt</Copyright>
     <!-- リリースの番号はタグから渡す（installer/build.ps1）。ここは手元でビルドしたときの値 -->

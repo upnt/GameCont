@@ -5,7 +5,7 @@ GameCont が自動で読み込むのは、**この PC に次のアプリでイ�
 | アプリ | 提供元 | 読み取るもの | 起動のしかた |
 | --- | --- | --- | --- |
 | Steam | Valve | Steam フォルダーのゲーム一覧（`libraryfolders.vdf`、`appmanifest_*.acf`）と、保存済みのカバー画像 | Steam を通して起動 |
-| Epic Games Launcher | Epic Games | ランチャーのインストール記録（`Manifests\*.item`） | Epic Games Launcher を通して起動 |
+| Epic Games Launcher | Epic Games | ランチャーのインストール記録（`Manifests\*.item`）と、カバー画像の URL（`Catalog\catcache.bin`） | Epic Games Launcher を通して起動 |
 | GOG | GOG | レジストリのインストール記録 | ゲームを直接起動 |
 | Ubisoft Connect | Ubisoft | レジストリのインストール記録 | Ubisoft Connect を通して起動 |
 | Battle.net | Blizzard Entertainment | Windows のアンインストール情報 | ゲームを直接起動 |
@@ -27,6 +27,8 @@ GameCont が自動で読み込むのは、**この PC に次のアプリでイ�
 | 相手 | いつ | 送るもの |
 | --- | --- | --- |
 | Steam の画像サーバー | カバー画像が PC に保存されていない Steam のゲームを表示するとき | 画像の URL（Steam のアプリ ID を含む） |
+| Epic Games の画像サーバー | Epic Games のゲームを表示するとき | 画像の URL |
+| IGDB の画像サーバー | IGDB を有効にしていて、ストアの画像が無いゲームを表示するとき | 画像の URL |
 | 指定した画像のサーバー | カバー画像に `https://` の URL を設定したとき | その URL |
 | Twitch / IGDB | [設定で IGDB を有効にした](igdb.md)ときだけ | あなたのクライアント ID とシークレット（認証用）、ゲーム名、Steam のアプリ ID |
 
