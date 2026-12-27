@@ -40,7 +40,7 @@
 
 プラグインは、1 つずつ別のリポジトリで作ります。[ひな形](https://github.com/upnt/GameCont-plugin-template)の「Use this template」から始めるのが簡単です。
 
-プロジェクトは `net10.0-windows` のクラスライブラリで、NuGet の `GameCont.PluginApi` を参照します。`.csproj` の隣に `plugin.json` を置くと、次のコマンドで zip ができます。
+プロジェクトは `net10.0-windows` のクラスライブラリで、NuGet パッケージの `GameCont.PluginApi` を参照します。nuget.org には公開していないので、ひな形の `lib/` と `nuget.config` を使います。`.csproj` の隣に `plugin.json` を置くと、次のコマンドで zip ができます。
 
 ```powershell
 dotnet build src -c Release -t:PackPlugin   # artifacts/ に zip を作る

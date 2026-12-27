@@ -17,7 +17,7 @@
     <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
   </PropertyGroup>
 
-  <!-- プラグインの作者が使う NuGet パッケージ。1 桁目は PluginApiInfo.Version と同じにする -->
+  <!-- プラグインのリポジトリの lib/ に置く NuGet パッケージ。1 桁目は PluginApiInfo.Version と同じにする -->
   <PropertyGroup>
     <PackageId>GameCont.PluginApi</PackageId>
     <PackageVersion>1.0.0</PackageVersion>

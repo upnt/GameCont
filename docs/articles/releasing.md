@@ -41,13 +41,18 @@ git push origin v0.1.0
 
 ## PluginApi
 
-プラグインが参照する `GameCont.PluginApi` は、nuget.org で公開します。
+プラグインが参照する `GameCont.PluginApi` は、nuget.org には公開せず、パッケージのファイルを各リポジトリ（公式のプラグインとひな形）の `lib/` に置いています。
 
-1. 公開メンバーを足したり変えたりしたら、`PluginApiInfo.Version`、`PackageVersion` の 1 桁目、`PluginApi/build/GameCont.PluginApi.targets` の番号をそろえて上げます（ずれるとテストが失敗します）。コメントなどの変更は、`PackageVersion` の 2 桁目以降だけを上げます。
-2. `pluginapi-v1.0.0` の形のタグを push し、`nuget` の承認をします。**公開した版は、消すことも差し替えることもできません。**
-3. 新しい番号を使うプラグインは、参照する版と `apiVersion` を上げます。古い GameCont では「更新してください」と表示され、入れられなくなります。**先に、対応した GameCont を公開します。**
+1. 公開メンバーを足したり変えたりしたら、`PluginApiInfo.Version`、`PackageVersion` の 1 桁目、`PluginApi/build/GameCont.PluginApi.targets` の番号をそろえて上げます（ずれるとテストが失敗します）。ほかの変更では、`PackageVersion` の 2 桁目以降だけを上げます。同じ番号のまま中身を変えると、PC に残った古いものが使われます。
+2. `main` に入ったあとで、パッケージを作ります。
 
-最初に、nuget.org の Trusted Publishing に `upnt/GameCont` の `pluginapi.yml`（environment は `nuget`）を登録し、リポジトリの変数 `NUGET_USER` に nuget.org のユーザー名を入れておきます。
+   ```powershell
+   dotnet pack PluginApi -c Release -p:ContinuousIntegrationBuild=true -o artifacts/nuget
+   ```
+
+3. 新しい番号を使うリポジトリで、`lib/` のファイルを入れ替え、`.csproj` の `Version` と `plugin.json` の `apiVersion` を合わせます。古い GameCont では「更新してください」と表示され、入れられなくなります。**先に、対応した GameCont を公開します。**
+
+nuget.org に公開することにしたら、各リポジトリの `lib/` と `nuget.config` を消すだけで移れます。
 ## インストーラー
 
 - .NET を同梱した x64 版です。管理者権限なしで `%LocalAppData%\Programs\GameCont` に入ります。
