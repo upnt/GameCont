@@ -1,22 +1,13 @@
 using System.Collections.ObjectModel;
 using GameCont.Models;
-using GameCont.Services.Scanners;
+using GameCont.Services.Plugins;
 
 namespace GameCont.Services;
 
 public record ScanResult(int Found, int Added, int Removed, IReadOnlyList<string> Errors);
 
-public class LibraryService
+public class LibraryService(PluginManager plugins)
 {
-    readonly IGameScanner[] _scanners =
-    [
-        new SteamScanner(),
-        new EpicScanner(),
-        new GogScanner(),
-        new UbisoftScanner(),
-        new BattleNetScanner(),
-    ];
-
     public ObservableCollection<Game> Games { get; } = [];
 
     /// <summary>保存したフィルターセットの木の集まり</summary>
@@ -72,15 +63,20 @@ public class LibraryService
         Save();
     }
 
-    /// <summary>各ランチャーをスキャンしてライブラリと統合する。UIスレッドから呼ぶこと。</summary>
+    /// <summary>このゲームを見つけたプラグインが今もあり、削除しても次のスキャンで戻ってくるか</summary>
+    public bool IsScanned(Game game) =>
+        !game.IsManual && plugins.Scanners.Any(s => string.Equals(s.Platform, game.Platform, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>ストアのプラグインをすべて実行してライブラリと統合する。UIスレッドから呼ぶこと。</summary>
     public async Task<ScanResult> ScanAsync()
     {
+        var scanners = plugins.Scanners.ToList();
         var (found, succeeded, errors) = await Task.Run(() =>
         {
             var found = new List<Game>();
             var succeeded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var errors = new List<string>();
-            foreach (var scanner in _scanners)
+            foreach (var scanner in scanners)
             {
                 try
                 {
@@ -114,7 +110,7 @@ public class LibraryService
             }
         }
 
-        // アンインストールされたゲームを除去（スキャンに失敗したランチャーのゲームは残す）
+        // アンインストールされたゲームを除去（スキャンに失敗したストアと、プラグインの無いストアのゲームは残す）
         var stale = Games
             .Where(g => !g.IsManual && succeeded.Contains(g.Platform) && !foundIds.Contains(g.Id))
             .ToList();

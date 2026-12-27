@@ -14,11 +14,15 @@
     <!-- リリースの番号はタグから渡す（installer/build.ps1）。ここは手元でビルドしたときの値 -->
     <Version>0.0.0-dev</Version>
     <!-- 下のフォルダーにある別プロジェクトや生成物を取り込まない -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);tests/**;artifacts/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);PluginApi/**;tests/**;artifacts/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
     <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="PluginApi/GameCont.PluginApi.csproj" />
   </ItemGroup>
 
 </Project>

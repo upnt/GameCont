@@ -1,10 +1,10 @@
 # Models（データ）
 
-`Models/` には、ゲームのデータと画面表示用の補助クラスがあります。
+ゲームのデータと画面表示用の補助クラスです。プラグインからも使うもの（`Game`、`Tag`、`TagInfo`、`TagRules`、`PlayerCounts`、`IgdbInfo`、`PlatformInfo`）は `PluginApi/Models/` に、アプリだけで使うもの（`FilterSet`、`FilterForest`、`TreeItem`、`AppSettings`）は `Models/` にあります。
 
 ## Game
 
-ゲーム 1 本分のデータです（`Models/Game.cs`）。`INotifyPropertyChanged` を実装していて、値が変わると画面に通知します。
+ゲーム 1 本分のデータです（`PluginApi/Models/Game.cs`）。`INotifyPropertyChanged` を実装していて、値が変わると画面に通知します。
 
 ### ID の付け方
 
@@ -44,11 +44,11 @@
 
 `ExecutablePath` や `IconPath` が変わると、読み込み済みのアイコンを破棄して再読み込みします。
 
-最終プレイ日時（`LastPlayed`）、起動回数（`PlayCount`）、プレイ時間（`PlaySeconds`）は記録だけしていて、画面には表示しません。値は GameCont から起動した分だけで、Steam などのストアで遊んだ記録は含みません。
+最終プレイ日時（`LastPlayed`）、起動回数（`PlayCount`）、プレイ時間（`PlaySeconds`）は、リストビューのプラグインで表示します。標準のカードには出しません。値は GameCont から起動した分だけで、Steam などのストアで遊んだ記録は含みません。
 
 ## Tag
 
-ゲームに付くタグです（`Models/Tag.cs`）。種類（`TagKind`）と名前の組で、同じタグかどうかを決めます。
+ゲームに付くタグです（`PluginApi/Models/Tag.cs`）。種類（`TagKind`）と名前の組で、同じタグかどうかを決めます。
 
 ゲームに適用されるタグは `Game.GetTags()` が毎回計算します。
 
@@ -56,7 +56,7 @@
 2. 自動で付くタグ（プラットフォーム、IGDB、プレイ人数）に名前変更のルール（`TagRules.Aliases`）を適用し、外したもの（`TagRules.Hidden`、`RemovedTags`）を除いたもの
 3. ユーザーが足したタグ（`AddedTags`）
 
-`TagInfo` は種類の表示名と、IGDB の英語名を日本語にする翻訳表を持ちます。
+`TagInfo` は種類の表示名と、アプリが付ける基本のタグを持ちます。IGDB の英語名の翻訳表は、IGDB プラグインにあります。
 
 ## FilterSet と FilterForest
 
@@ -83,8 +83,4 @@
 
 ## PlatformInfo
 
-プラットフォーム名の定数、表示色、並び順をまとめた静的クラスです（`Models/PlatformInfo.cs`）。
-
-- **定数**：`Steam`、`Epic`、`Gog`、`Ubisoft`、`BattleNet`、`Other`（「その他」）。
-- **色**：主なプラットフォームには固定の色を割り当てます。それ以外の名前（手動追加で自由に入力されたもの）は、名前から計算したハッシュ値でパレットの色を選びます。同じ名前なら毎回同じ色になります。ブラシは作成時に `Freeze` してキャッシュします。
-- **並び順**（`Ordered`）：Steam → Epic Games → GOG → Ubisoft Connect → Battle.net → その他の名前（五十音・アルファベット順）→「その他」の順に並べます。
+プラットフォームの表示色を決める静的クラスです（`PluginApi/Models/PlatformInfo.cs`）。主なプラットフォームには固定の色を割り当て、プラグインが `IGameScanner.Color` を指定していればそれを使います。どちらも無い名前（手動追加で自由に入力されたものなど）は、名前から計算したハッシュ値でパレットの色を選ぶので、同じ名前なら毎回同じ色になります。

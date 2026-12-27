@@ -25,11 +25,38 @@ git push origin v0.1.0
 
 公開前に失敗したときは、下書きとタグを消し、直してから同じ番号でやり直せます。
 
+## プラグイン
+
+プラグインは、本体とは別にリリースします。
+
+| リポジトリ | 内容 |
+| --- | --- |
+| [GameCont-plugins](https://github.com/upnt/GameCont-plugins) | アプリに出る一覧。登録は PR で行い、GitHub Pages で公開する |
+| `GameCont-plugin-<ID>` | 公式のプラグイン。1 つにつき 1 リポジトリ |
+| [GameCont-plugin-template](https://github.com/upnt/GameCont-plugin-template) | 新しいプラグインのひな形 |
+
+1. プラグインの `src/plugin.json` の `version` を上げ、同じ番号のタグを push します。zip が Release に載ります。
+2. GameCont-plugins で `./register.ps1 upnt/GameCont-plugin-<ID> <版>` を実行し、PR を出してマージします。
+3. 公開の承認をすると、今の GameCont を使っている人に届きます。
+
+## PluginApi
+
+プラグインが参照する `GameCont.PluginApi` は、nuget.org で公開します。
+
+1. 公開メンバーを足したり変えたりしたら、`PluginApiInfo.Version`、`PackageVersion` の 1 桁目、`PluginApi/build/GameCont.PluginApi.targets` の番号をそろえて上げます（ずれるとテストが失敗します）。コメントなどの変更は、`PackageVersion` の 2 桁目以降だけを上げます。
+2. `pluginapi-v1.0.0` の形のタグを push し、`nuget` の承認をします。**公開した版は、消すことも差し替えることもできません。**
+3. 新しい番号を使うプラグインは、参照する版と `apiVersion` を上げます。古い GameCont では「更新してください」と表示され、入れられなくなります。**先に、対応した GameCont を公開します。**
+
+最初に、nuget.org の Trusted Publishing に `upnt/GameCont` の `pluginapi.yml`（environment は `nuget`）を登録し、リポジトリの変数 `NUGET_USER` に nuget.org のユーザー名を入れておきます。
 ## インストーラー
 
 - .NET を同梱した x64 版です。管理者権限なしで `%LocalAppData%\Programs\GameCont` に入ります。
 - 新しい版は、そのまま上書きでインストールします。
-- アンインストールしても `%AppData%\GameCont` のライブラリは残ります。
+- 最初に入れるプラグインを選べます。標準（ストア 5 つと IGDB）、プラグインなし、個別の選択があります。中身は、作るときに GameCont-plugins の一覧から取った最新の版です。
+- プラグインを置くのは、`%AppData%\GameCont\plugins` がまだ無いときだけです。すでにあれば選択画面を出さず、触りません。アプリで削除したものが戻ったり、更新したものが古くなったりするのを防ぐためです。
+- 選べるものを変えるときは、`GameCont.iss` の `[Components]` と `[Files]` を変えます。
+- 画面を出さずに入れるときは、`/TYPE=standard`、`/TYPE=none`、`/COMPONENTS=steam,tiles` のように選べます。
+- アンインストールしても `%AppData%\GameCont` のライブラリとプラグインは残ります。
 - インストール時に、GameCont と .NET のライセンスへの同意画面を出します。ライセンスの文書は `licenses` フォルダーに入ります。元の文章は `installer/licenses/` にあります。
 - 署名していないので、SmartScreen の警告が出ることがあります。「詳細情報」→「実行」で進めます。
 
@@ -37,4 +64,5 @@ git push origin v0.1.0
 
 ```powershell
 ./installer/build.ps1 -Version 0.1.0   # artifacts/ に出力
+./installer/build.ps1 -Version 0.1.0 -PluginCatalog <手元の plugins.json>
 ```

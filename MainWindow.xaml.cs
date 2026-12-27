@@ -8,14 +8,20 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using GameCont.Models;
+using GameCont.Plugins;
 using GameCont.Services;
-using GameCont.Services.Igdb;
+using GameCont.Services.Plugins;
 
 namespace GameCont;
 
 public partial class MainWindow : Window
 {
-    readonly LibraryService _library = new();
+    static readonly IGameView StandardView = new CardGameView();
+
+    readonly PluginManager _plugins = new(Path.Combine(AppPaths.DataDirectory, "plugins"));
+    readonly LibraryService _library;
+    readonly AppSettings _settings;
+    readonly bool _isUpgraded; // プラグインに分かれる前の版から更新して、初めて起動したか
     readonly ICollectionView _view;
     readonly ObservableCollection<TagPickerItem> _chips = [];
     List<TagPickerItem> _pickerItems = [];
@@ -24,11 +30,11 @@ public partial class MainWindow : Window
     List<TreeItem> _treeItems = [];
     TreeItem _selected;
     string _selectedKey = "all";
+    string _shownView = "";
     bool _updatingFilters;
     FilterSet? _pressedNode; // 左ボタンを押したフィルターセット（まだドラッグになっていない）
     Point _pressedAt;
     FilterSet? _draggedNode;
-    IgdbTagService? _igdb = IgdbTagService.FromStoredCredentials();
     bool _fetchingTags;
 
     public MainWindow()
@@ -36,23 +42,127 @@ public partial class MainWindow : Window
         InitializeComponent();
         WindowTheme.UseDarkTitleBar(this);
 
+        _plugins.LoadAll();
+        _library = new LibraryService(_plugins);
         _library.Load();
+        var settings = LibraryStore.LoadSettings();
+        _settings = settings ?? new AppSettings();
+        _isUpgraded = settings == null && _plugins.Installed.Count == 0
+                      && (_library.Games.Any(g => !g.IsManual) || File.Exists(Path.Combine(AppPaths.DataDirectory, "igdb.dat")));
         _selected = _allItem;
         _view = CollectionViewSource.GetDefaultView(_library.Games);
         _view.Filter = o => Matches((Game)o);
-        GameList.ItemsSource = _view;
         ChipList.ItemsSource = _chips;
         Closing += (_, _) => _library.SaveForest(); // 開閉状態を保存する
         QuickPicker.Hint = "クリックで「含む」、右クリックで「含まない」。もう一度押すと解除します。数字は選んだときに残る本数です。";
         QuickPicker.ItemInvoked += QuickPicker_ItemInvoked;
 
-        _view.SortDescriptions.Add(new SortDescription(nameof(Game.DisplayName), ListSortDirection.Ascending));
+        // ダブルクリックは、一覧の行が選択のために処理済みにしたあとでも受け取る
+        ViewHost.AddHandler(MouseLeftButtonDownEvent, new MouseButtonEventHandler(ViewHost_MouseLeftButtonDown), handledEventsToo: true);
+        OnPluginsChanged();
         RefreshAll();
         Loaded += async (_, _) =>
         {
+            if (_isUpgraded) OfferPlugins();
             await RescanAsync();
             await FetchTagsAsync();
         };
+    }
+
+    // ---- プラグインとビュー ----
+
+    bool OpenPluginManager()
+    {
+        var dialog = new PluginManagerWindow(_plugins) { Owner = this };
+        dialog.ShowDialog();
+        if (dialog.Changed) OnPluginsChanged();
+        return dialog.Changed;
+    }
+
+    async void Plugins_Click(object sender, RoutedEventArgs e)
+    {
+        if (!OpenPluginManager()) return;
+        await RescanAsync();
+        await FetchTagsAsync();
+    }
+
+    /// <summary>以前の版で使えていた機能がプラグインに移ったことを、更新して最初の起動で知らせる</summary>
+    void OfferPlugins()
+    {
+        LibraryStore.SaveSettings(_settings); // 次からは出さない
+        var answer = MessageBox.Show(this,
+            "Steam などへの対応と IGDB の連携は、必要なものだけを追加する「プラグイン」になりました。\n\n"
+            + "今のライブラリはそのまま使えますが、新しく入れたゲームを自動で見つけるには、プラグインの追加が必要です。今すぐ追加しますか？",
+            "GameCont", MessageBoxButton.YesNo, MessageBoxImage.Information);
+        if (answer == MessageBoxResult.Yes) OpenPluginManager();
+    }
+
+    /// <summary>プラグインの増減に合わせて、ビューの切り替えボタンと対応アプリの表示を作り直す</summary>
+    void OnPluginsChanged()
+    {
+        var platforms = _plugins.Scanners.Select(s => s.Platform).ToList();
+        PlatformsText.Text = platforms.Count > 0 ? string.Join("・", platforms) + " に対応" : "";
+        PlatformsText.Visibility = platforms.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        ViewSwitcher.Children.Clear();
+        foreach (var (key, view) in AllViews())
+        {
+            var button = new RadioButton
+            {
+                Tag = key, Content = new TextBlock { Text = view.Glyph }, ToolTip = view.Name,
+                Style = (Style)FindResource("ChipRadio"), GroupName = "View",
+            };
+            button.Checked += (_, _) =>
+            {
+                if (_shownView != key) ShowView(key, save: true);
+            };
+            ViewSwitcher.Children.Add(button);
+        }
+        ShowView(_settings.View);
+    }
+
+    /// <summary>標準のカード（キーは空）と、プラグインのビュー</summary>
+    IEnumerable<(string Key, IGameView View)> AllViews() => _plugins.Views.Prepend(("", StandardView));
+
+    /// <summary>ビューを切り替える。無くなったビューや作れなかったビューの代わりに、標準のカードを出す</summary>
+    void ShowView(string key, bool save = false)
+    {
+        var view = AllViews().Where(v => v.Key == key).Select(v => v.View).FirstOrDefault();
+        if (view == null) (key, view) = ("", StandardView);
+
+        _view.SortDescriptions.Clear(); // 前のビューの並べ替えを残さない
+        _view.SortDescriptions.Add(new SortDescription(nameof(Game.DisplayName), ListSortDirection.Ascending));
+        try
+        {
+            ViewHost.Content = view.Create(new GameViewHost(key, _settings, _view, Launch, ToggleFavorite));
+        }
+        catch (Exception ex) when (view != StandardView)
+        {
+            ShowView("");
+            StatusText.Text = $"ビュー「{view.Name}」を表示できませんでした: {ex.Message}";
+            return;
+        }
+        _shownView = key;
+        foreach (var button in ViewSwitcher.Children.OfType<RadioButton>()) button.IsChecked = (string)button.Tag == key;
+
+        if (!save) return;
+        _settings.View = key;
+        LibraryStore.SaveSettings(_settings);
+    }
+
+    /// <summary>マウスの下にあるゲーム。ビューの部品の DataContext から分かる</summary>
+    static Game? GameAt(object source) =>
+        ((source as FrameworkElement)?.DataContext ?? (source as FrameworkContentElement)?.DataContext) as Game;
+
+    void ViewHost_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount == 2 && !IsInButton(e.OriginalSource as DependencyObject)) Launch(GameAt(e.OriginalSource));
+    }
+
+    void ViewHost_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        if (GameAt(e.OriginalSource) is { } game) ViewHost.ContextMenu.DataContext = game;
+        else e.Handled = true; // ゲームの無いところではメニューを出さない
     }
 
     // ---- 表示 ----
@@ -160,8 +270,11 @@ public partial class MainWindow : Window
         CountText.Text = $"{count} 本";
         EmptyState.Visibility = count == 0 ? Visibility.Visible : Visibility.Collapsed;
         EmptyText.Text = _library.Games.Count == 0
-            ? "まだゲームがありません。\n「再スキャン」で Steam・Epic Games・GOG・Ubisoft Connect・Battle.net のインストール済みのゲームを検出するか、\nそれ以外のゲームは実行ファイルやショートカットをここにドラッグ＆ドロップして追加してください。"
+            ? _plugins.Scanners.Any()
+                ? "まだゲームがありません。\n「再スキャン」でインストール済みのゲームを検出するか、\n実行ファイルやショートカットをここにドラッグ＆ドロップして追加してください。"
+                : "まだゲームがありません。\n実行ファイルやショートカットをここにドラッグ＆ドロップして追加してください。\nSteam などのゲームは、プラグインを追加すると自動で見つかります。"
             : "条件に一致するゲームはありません。";
+        EmptyPluginsButton.Visibility = _library.Games.Count == 0 && !_plugins.Scanners.Any() ? Visibility.Visible : Visibility.Collapsed;
     }
 
     void SelectFilter(TreeItem item)
@@ -214,7 +327,8 @@ public partial class MainWindow : Window
         }
 
         game.IsRunning = true;
-        process.Exited += (_, _) => Dispatcher.Invoke(() =>
+        // Exited は Process のロックを持ったまま呼ばれる。Invoke で待つと、Dispose がロックを待って固まる
+        process.Exited += (_, _) => Dispatcher.BeginInvoke(() =>
         {
             var elapsed = DateTime.Now - started;
             game.IsRunning = false;
@@ -229,6 +343,11 @@ public partial class MainWindow : Window
 
     async Task RescanAsync()
     {
+        if (!_plugins.Scanners.Any())
+        {
+            StatusText.Text = "ゲームを自動で見つけるには、「プラグイン」から Steam などを追加してください";
+            return;
+        }
         RescanButton.IsEnabled = false;
         StatusText.Text = "インストール済みのゲームをスキャンしています...";
         try
@@ -249,22 +368,22 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>IGDB からまだタグを取得していないゲームのタグを取得する（IGDB 未設定なら何もしない）</summary>
+    /// <summary>まだ取得していないゲームのタグを取得する（IGDB などのプラグインが無いか、未設定なら何もしない）</summary>
     async Task FetchTagsAsync()
     {
-        if (_igdb == null || _fetchingTags) return;
+        if (_plugins.Metadata is not { IsConfigured: true } metadata || _fetchingTags) return;
         _fetchingTags = true;
         try
         {
             var progress = new Progress<string>(message => StatusText.Text = message);
-            var found = await _igdb.FetchMissingAsync(_library.Games.ToList(), progress);
+            var found = await metadata.FetchAsync(_library.Games.ToList(), progress);
             _library.Save();
-            if (found > 0) StatusText.Text = $"IGDB から {found} 本のタグを取得しました";
-            else if (StatusText.Text.StartsWith("IGDB:", StringComparison.Ordinal)) StatusText.Text = "IGDB: 新しく取得するタグはありませんでした";
+            if (found > 0) StatusText.Text = $"{metadata.Name} から {found} 本のタグを取得しました";
+            else if (StatusText.Text.StartsWith(metadata.Name + ":", StringComparison.Ordinal)) StatusText.Text = $"{metadata.Name}: 新しく取得するタグはありませんでした";
         }
         catch (Exception ex)
         {
-            StatusText.Text = "IGDB からタグを取得できませんでした: " + ex.Message;
+            StatusText.Text = $"{metadata.Name} からタグを取得できませんでした: {ex.Message}";
         }
         finally
         {
@@ -275,7 +394,7 @@ public partial class MainWindow : Window
 
     void OpenEditor(Game? game, string? presetPath)
     {
-        var dialog = new EditGameWindow(game, presetPath, _library, _igdb) { Owner = this };
+        var dialog = new EditGameWindow(game, presetPath, _library, _plugins.Metadata) { Owner = this };
         if (dialog.ShowDialog() != true) return;
 
         if (game == null && dialog.Result != null)
@@ -542,7 +661,9 @@ public partial class MainWindow : Window
 
     static bool IsInButton(DependencyObject? element)
     {
-        for (; element is not null and not TreeViewItem; element = VisualTreeHelper.GetParent(element))
+        // 文字（Run など）は VisualTreeHelper でたどれないので、論理ツリーで親を探す
+        for (; element is not null and not TreeViewItem;
+             element = element is Visual ? VisualTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element))
             if (element is ButtonBase) return true;
         return false;
     }
@@ -710,30 +831,7 @@ public partial class MainWindow : Window
         OnQuickFilterChanged();
     }
 
-    async void Settings_Click(object sender, RoutedEventArgs e)
-    {
-        var dialog = new SettingsWindow { Owner = this };
-        dialog.ShowDialog();
-        _igdb = IgdbTagService.FromStoredCredentials();
-
-        if (dialog.RefetchRequested && _igdb != null)
-        {
-            // 手動で選んだ照合は残し、それ以外を取り直す
-            foreach (var game in _library.Games)
-            {
-                if (game.Igdb is { IsManualMatch: true, GameId: { } id })
-                {
-                    try { game.Igdb = await _igdb.FetchByIdAsync(id, manualMatch: true) ?? game.Igdb; }
-                    catch (Exception ex) { StatusText.Text = "IGDB からタグを取得できませんでした: " + ex.Message; return; }
-                }
-                else
-                {
-                    game.Igdb = null;
-                }
-            }
-        }
-        await FetchTagsAsync();
-    }
+    void About_Click(object sender, RoutedEventArgs e) => new AboutWindow { Owner = this }.ShowDialog();
 
     void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
     {
@@ -749,16 +847,13 @@ public partial class MainWindow : Window
 
     void AddGame_Click(object sender, RoutedEventArgs e) => OpenEditor(null, null);
 
-    void Card_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-    {
-        if (e.ClickCount == 2) Launch(GameOf(sender));
-    }
-
     void Launch_Click(object sender, RoutedEventArgs e) => Launch(GameOf(sender));
 
-    void ToggleFavorite_Click(object sender, RoutedEventArgs e)
+    void ToggleFavorite_Click(object sender, RoutedEventArgs e) => ToggleFavorite(GameOf(sender));
+
+    void ToggleFavorite(Game? game)
     {
-        if (GameOf(sender) is not { } game) return;
+        if (game == null) return;
         game.IsFavorite = !game.IsFavorite;
         _library.Save();
         RefreshAll();
@@ -792,7 +887,7 @@ public partial class MainWindow : Window
     {
         if (GameOf(sender) is not { } game) return;
 
-        if (!game.IsManual)
+        if (_library.IsScanned(game))
         {
             var answer = MessageBox.Show(this,
                 $"「{game.DisplayName}」は {game.Platform} から自動検出されたため、削除しても再スキャンで再び表示されます。\n代わりに非表示にしますか？",

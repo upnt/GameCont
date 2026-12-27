@@ -10,35 +10,6 @@
         AllowDrop="True" DragOver="Window_DragOver" Drop="Window_Drop" PreviewKeyDown="Window_PreviewKeyDown">
 
     <Window.Resources>
-        <local:CoverConverter x:Key="CoverConverter"/>
-        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
-
-        <Style x:Key="StarButton" TargetType="Button">
-            <Setter Property="Content" Value="★"/>
-            <Setter Property="FontSize" Value="15"/>
-            <Setter Property="Foreground" Value="#80FFFFFF"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="ToolTip" Value="お気に入り"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border Width="28" Height="28" CornerRadius="14" Background="#66000000">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Foreground" Value="#FFE082"/>
-                </Trigger>
-                <DataTrigger Binding="{Binding IsFavorite}" Value="True">
-                    <Setter Property="Foreground" Value="#FFC93C"/>
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-
         <Style x:Key="SidebarItem" TargetType="ListBoxItem">
             <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -58,19 +29,6 @@
                                 <Setter TargetName="Bd" Property="Background" Value="#25304A"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="PlainItem" TargetType="ListBoxItem">
-            <!-- 既定の文字色は黒で、暗いカードの上では読めない -->
-            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ListBoxItem">
-                        <ContentPresenter/>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -223,75 +181,16 @@
             </Setter>
         </Style>
 
-        <DataTemplate x:Key="GameCard" DataType="{x:Type m:Game}">
-            <Border x:Name="Card" Width="232" Margin="0,0,16,16" CornerRadius="8"
-                    Background="{StaticResource CardBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
-                    MouseLeftButtonDown="Card_MouseLeftButtonDown">
-                <Border.ContextMenu>
-                    <ContextMenu>
-                        <MenuItem Header="プレイ" FontWeight="Bold" Click="Launch_Click"/>
-                        <MenuItem Header="お気に入りに追加 / 解除" Click="ToggleFavorite_Click"/>
-                        <MenuItem Header="インストールフォルダを開く" Click="OpenFolder_Click"/>
-                        <MenuItem Header="編集..." Click="Edit_Click"/>
-                        <Separator/>
-                        <MenuItem Header="非表示にする / 再表示する" Click="ToggleHidden_Click"/>
-                        <MenuItem Header="ライブラリから削除" Click="Remove_Click"/>
-                    </ContextMenu>
-                </Border.ContextMenu>
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="108"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
-
-                    <!-- Artwork: platform tint + icon/initial, cover image on top when available -->
-                    <Border CornerRadius="7,7,0,0" Background="{Binding PlatformBrush}" Opacity="0.14"/>
-                    <TextBlock x:Name="InitialText" Text="{Binding Initial}" FontSize="44" FontWeight="Bold"
-                               Foreground="{Binding PlatformBrush}" Opacity="0.75" Visibility="Collapsed"
-                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    <Image Source="{Binding Icon}" Width="64" Height="64" RenderOptions.BitmapScalingMode="HighQuality"/>
-                    <Border CornerRadius="7,7,0,0">
-                        <Border.Background>
-                            <ImageBrush ImageSource="{Binding DisplayCover, Converter={StaticResource CoverConverter}}"
-                                        Stretch="UniformToFill"/>
-                        </Border.Background>
-                    </Border>
-                    <Border x:Name="HoverShade" CornerRadius="7,7,0,0" Background="#8C000000" Visibility="Collapsed"/>
-                    <Button x:Name="PlayButton" Style="{StaticResource AccentButton}" Content="▶  プレイ" Padding="22,8"
-                            HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" Click="Launch_Click"/>
-
-                    <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" Padding="7,2" CornerRadius="4"
-                            Background="#2EA043" Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="● プレイ中" FontSize="11" Foreground="White"/>
-                    </Border>
-                    <Button Style="{StaticResource StarButton}" HorizontalAlignment="Right" VerticalAlignment="Top"
-                            Margin="6" Click="ToggleFavorite_Click"/>
-
-                    <StackPanel Grid.Row="1" Margin="12,9,12,11">
-                        <TextBlock Text="{Binding DisplayName}" ToolTip="{Binding DisplayName}" FontSize="14"
-                                   FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                        <Grid Margin="0,7,0,0" HorizontalAlignment="Left">
-                            <Border CornerRadius="4" Background="{Binding PlatformBrush}" Opacity="0.16"/>
-                            <TextBlock Text="{Binding Platform}" Foreground="{Binding PlatformBrush}" FontSize="11"
-                                       FontWeight="SemiBold" Margin="7,2"/>
-                        </Grid>
-                    </StackPanel>
-                </Grid>
-            </Border>
-            <DataTemplate.Triggers>
-                <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
-                    <Setter TargetName="InitialText" Property="Visibility" Value="Visible"/>
-                </DataTrigger>
-                <Trigger SourceName="Card" Property="IsMouseOver" Value="True">
-                    <Setter TargetName="HoverShade" Property="Visibility" Value="Visible"/>
-                    <Setter TargetName="PlayButton" Property="Visibility" Value="Visible"/>
-                    <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
-                </Trigger>
-                <DataTrigger Binding="{Binding IsHidden}" Value="True">
-                    <Setter TargetName="Card" Property="Opacity" Value="0.5"/>
-                </DataTrigger>
-            </DataTemplate.Triggers>
-        </DataTemplate>
+        <!-- ゲームの右クリックメニュー。どのビューでも同じものを使う -->
+        <ContextMenu x:Key="GameMenu">
+            <MenuItem Header="プレイ" FontWeight="Bold" Click="Launch_Click"/>
+            <MenuItem Header="お気に入りに追加 / 解除" Click="ToggleFavorite_Click"/>
+            <MenuItem Header="インストールフォルダを開く" Click="OpenFolder_Click"/>
+            <MenuItem Header="編集..." Click="Edit_Click"/>
+            <Separator/>
+            <MenuItem Header="非表示にする / 再表示する" Click="ToggleHidden_Click"/>
+            <MenuItem Header="ライブラリから削除" Click="Remove_Click"/>
+        </ContextMenu>
     </Window.Resources>
 
     <Grid>
@@ -305,7 +204,7 @@
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top" Margin="22,24,22,18">
                     <TextBlock Text="GameCont" FontSize="22" FontWeight="Bold"/>
-                    <TextBlock Text="Steam・Epic Games・GOG・Ubisoft Connect・Battle.net に対応" Foreground="{StaticResource MutedBrush}"
+                    <TextBlock x:Name="PlatformsText" Foreground="{StaticResource MutedBrush}"
                                FontSize="11" LineHeight="16" TextWrapping="Wrap" Margin="0,4,0,0"
                                ToolTip="この PC にインストール済みのゲームを読み込みます。GameCont は各社の公式アプリではありません。"/>
                 </StackPanel>
@@ -318,11 +217,13 @@
                         </Grid.ColumnDefinitions>
                         <Button Content="🏷  タグ管理" Click="TagManager_Click"
                                 ToolTip="すべてのタグを、まとめて名前変更・統合・削除する"/>
-                        <Button Grid.Column="1" Content="⚙" Margin="8,0,0,0" Padding="12,8" Click="Settings_Click"
-                                ToolTip="設定（IGDB など）"/>
+                        <Button Grid.Column="1" Content="ⓘ" Margin="8,0,0,0" Padding="12,8" Click="About_Click"
+                                ToolTip="GameCont について"/>
                     </Grid>
+                    <Button Content="🧩  プラグイン" Margin="0,8,0,0" Click="Plugins_Click"
+                            ToolTip="対応するアプリ、一覧の見せ方、ゲームの情報の取得元を追加する"/>
                     <Button x:Name="RescanButton" Content="⟳  再スキャン" Margin="0,8,0,0" Click="Rescan_Click"
-                            ToolTip="Steam・Epic Games・GOG・Ubisoft Connect・Battle.net の、インストール済みのゲームを再検出 (F5)"/>
+                            ToolTip="インストール済みのゲームを再検出 (F5)"/>
                 </StackPanel>
                 <ListBox x:Name="AllList" DockPanel.Dock="Top" Background="Transparent" BorderThickness="0"
                          ItemContainerStyle="{StaticResource SidebarItem}" ItemTemplate="{StaticResource FilterTemplate}"
@@ -383,6 +284,10 @@
                         </TextBlock.Style>
                     </TextBlock>
                 </Grid>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,16,0">
+                    <StackPanel x:Name="ViewSwitcher" Orientation="Horizontal"/>
+                    <Button Style="{StaticResource PlusButton}" Click="Plugins_Click" ToolTip="ビューを追加（プラグイン）"/>
+                </StackPanel>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
                     <TextBlock x:Name="TitleText" FontSize="26" FontWeight="SemiBold"/>
                     <TextBlock x:Name="CountText" FontSize="14" Foreground="{StaticResource MutedBrush}"
@@ -449,21 +354,17 @@
                 </ItemsControl>
             </DockPanel>
 
-            <ListBox x:Name="GameList" Grid.Row="2" Margin="28,0,8,0" Padding="0" Background="Transparent" BorderThickness="0"
-                     ItemTemplate="{StaticResource GameCard}" ItemContainerStyle="{StaticResource PlainItem}"
-                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="False">
-                <ListBox.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <WrapPanel/>
-                    </ItemsPanelTemplate>
-                </ListBox.ItemsPanel>
-            </ListBox>
+            <!-- 選んだビュー（標準のカードか、プラグインのもの）。起動とメニューは、どのビューでもここで受け付ける -->
+            <ContentControl x:Name="ViewHost" Grid.Row="2" Margin="28,0,8,0" Focusable="False"
+                            ContextMenu="{StaticResource GameMenu}" ContextMenuOpening="ViewHost_ContextMenuOpening"/>
 
             <StackPanel x:Name="EmptyState" Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Center"
                         MaxWidth="460" Visibility="Collapsed">
                 <TextBlock Text="🎮" FontSize="48" HorizontalAlignment="Center" Opacity="0.6"/>
                 <TextBlock x:Name="EmptyText" Foreground="{StaticResource MutedBrush}" TextAlignment="Center"
                            TextWrapping="Wrap" Margin="0,12,0,0" LineHeight="22"/>
+                <Button x:Name="EmptyPluginsButton" Content="プラグインを探す" Style="{StaticResource AccentButton}" Click="Plugins_Click"
+                        HorizontalAlignment="Center" Margin="0,16,0,0"/>
             </StackPanel>
 
             <Border Grid.Row="3" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="28,7">

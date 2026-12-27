@@ -5,7 +5,7 @@
       "src": [
         {
           "src": "..",
-          "files": ["GameCont.csproj"]
+          "files": ["GameCont.csproj", "PluginApi/GameCont.PluginApi.csproj"]
         }
       ],
       "dest": "api"

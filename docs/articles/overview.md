@@ -7,9 +7,10 @@ PC ゲームはストア（ランチャー）ごとにライブラリが分か�
 設計の方針は次のとおりです。
 
 - **ストアのアカウントに接続しない。** ゲームの検出にはログインや API キーを使わず、PC 上に残っているインストール情報（レジストリやランチャーの設定ファイル）だけからゲームを見つけます。
+- **本体は小さくし、残りはプラグインにする。** 本体はライブラリ、フィルターセット、手動追加、標準のカード表示だけを持ちます。ストアへの対応、一覧の見せ方、IGDB との連携は、必要な人だけが[プラグイン](plugins.md)で追加します。
 - **起動はできるだけ各ストアに任せる。** ストアの起動 URI（`steam://` など）を使い、アップデートやクラウドセーブ、DRM のチェックがいつもどおり動くようにします。
 - **外部ライブラリに依存しない。** アプリ本体は NuGet パッケージを使わず、.NET 標準の機能と Windows API だけで実装しています。
-- **データは PC の中だけに置く。** ライブラリは JSON ファイルに保存します。外部と通信するのは、カバー画像の取得と、設定したときの IGDB だけです（[通信するとき](supported-apps.md#通信するとき)）。
+- **データは PC の中だけに置く。** ライブラリは JSON ファイルに保存します。外部と通信するのは、カバー画像の取得、プラグインの追加、設定したときの IGDB だけです（[通信するとき](supported-apps.md#通信するとき)）。
 
 ## 対応プラットフォーム
 
@@ -22,7 +23,7 @@ PC ゲームはストア（ランチャー）ごとにライブラリが分か�
 | Battle.net | ○ | 実行ファイルを直接起動 | △（[既知の制限](limitations.md)参照） |
 | 手動追加 | — | 実行ファイル、ショートカット、または URI | 実行ファイルなら ○ |
 
-各プラットフォームの検出方法は [Scanners（ゲーム検出）](scanners.md) で説明します。
+手動追加以外は、プラグインを追加すると使えます。各プラットフォームの検出方法は [Scanners（ゲーム検出）](scanners.md) で説明します。
 
 ## 技術スタック
 
@@ -58,26 +59,23 @@ GameCont/
 ├─ FilterSetEditorWindow.xaml / .cs フィルターセットの条件の編集
 ├─ TagManagerWindow.xaml / .cs      タグ管理
 ├─ TagPicker.xaml / .cs             タグを選ぶ部品
-├─ SettingsWindow.xaml / .cs        設定
-├─ CoverConverter.cs                カバー画像の読み込み
-├─ AssemblySecurity.cs              DLL の読み込み元を System32 に限定する設定
-├─ Models/
-│  ├─ Game.cs                       ゲーム 1 本分のデータ
-│  ├─ Tag.cs / TagInfo.cs           タグと、種類名・翻訳表
-│  ├─ TagRules.cs                   タグの名前変更・統合・削除のルール
-│  ├─ PlayerCounts.cs               遊べる人数の書式
-│  ├─ FilterSet.cs / FilterForest.cs フィルターセットと、その木の集まり
-│  ├─ TreeItem.cs                   サイドバーの項目
-│  └─ PlatformInfo.cs               プラットフォーム名・色
+├─ CardView.xaml / .cs              標準のビュー（カード）
+├─ PluginManagerWindow.xaml / .cs   プラグインの追加・更新・削除
+├─ AboutWindow.xaml / .cs           バージョンの表示
+├─ GameViewHost.cs                  ビューに渡すアプリの機能
+├─ Models/                          アプリだけで使うデータ（フィルターセット、サイドバー、設定）
 ├─ Services/
 │  ├─ LibraryService.cs             ライブラリの管理とスキャン結果の統合
 │  ├─ LibraryStore.cs               JSON ファイルへの保存・読み込み
 │  ├─ TagService.cs                 ライブラリ全体のタグ操作
 │  ├─ GameLauncher.cs               ゲームの起動
-│  ├─ IconHelper.cs                 実行ファイルからのアイコン抽出
-│  ├─ WindowTheme.cs                タイトルバーのダークモード化
-│  ├─ Igdb/                         IGDB との通信、照合、認証情報の保存
-│  └─ Scanners/                     ストアごとのゲーム検出
+│  └─ Plugins/                      プラグインの読み込み、ダウンロード、インストール
+├─ PluginApi/                       アプリとプラグインの両方が使うライブラリ
+│  ├─ IGameScanner.cs など          プラグインが実装するインターフェイス
+│  ├─ CoverConverter.cs             カバー画像の読み込み
+│  ├─ ScannerUtil.cs                ゲーム検出の補助処理
+│  ├─ Models/                       ゲーム、タグ、プラットフォームのデータ
+│  └─ Services/                     保存場所、アイコン、タイトルバー
 ├─ tests/                           単体テスト
 ├─ assets/                          アプリのアイコン（SVG から ICO を作る）
 ├─ installer/                       インストーラー（Inno Setup）
