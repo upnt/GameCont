@@ -6,52 +6,52 @@
 | --- | --- |
 | `MainWindow` | メイン画面 |
 | `EditGameWindow` | ゲームの追加・編集（タグ、遊べる人数、IGDB との照合を含む） |
-| `FilterSetEditorWindow` | フィルターセットの条件の編集 |
 | `TagManagerWindow` | ライブラリ全体のタグの名前変更・統合・削除 |
 | `PluginManagerWindow` | プラグインの追加、更新、削除、設定 |
 | `AboutWindow` | バージョンの表示 |
 | `NewTagWindow`、`RenameTagWindow`、`TextInputWindow` | 名前などを入力する小さなダイアログ |
 
-`TagPicker` は、タグを検索しながら選ぶ部品です。メイン画面の絞り込み、条件の編集、ゲームの編集で使います。
+フィルターセットの条件の編集画面は、フィルターセットのプラグインにあります。`TagPicker` は、タグを検索しながら選ぶ部品です。ゲームの編集と、絞り込みやフィルターセットのプラグインで使うため、`NewTagWindow`、`TextInputWindow` と一緒に PluginApi にあります。
 
 ## MainWindow
 
 | 領域 | 部品 | 内容 |
 | --- | --- | --- |
-| すべてのゲーム | `AllList`（ListBox） | 常に 1 項目だけ |
-| フィルターセット | `NodeTree`（TreeView） | ツリー、フィルターセット、「その他」（[TreeItem](models.md#treeitem)） |
-| ヘッダー | `TitleText`、`CountText`、`SearchBox` | 選んでいる項目の道筋、表示件数、検索欄 |
-| 絞り込み | `FilterButton`、`ChipList`、`QuickActions` | 選んだタグのチップと、保存のボタン |
-| ビューの切り替え | `ViewSwitcher` | 標準のカードと、プラグインのビューのボタン |
+| すべてのゲーム | `AllItem`（ListBoxItem） | 本体が持つ、ただ 1 つの項目 |
+| サイドバーの部品 | `SidebarFilters` | `FilterPlacement.Sidebar` のプラグイン（フィルターセットなど） |
+| ヘッダー | `TitleText`、`CountText` | 選んでいる項目の名前と、表示件数 |
+| ヘッダーの部品 | `HeaderFilters` | `FilterPlacement.Header` のプラグイン（検索など） |
+| 一覧の上の部品 | `BarFilters` | `FilterPlacement.Bar` のプラグイン（絞り込みなど） |
+| ビューの切り替え | `ViewSwitcher` | プラグインのビューのボタン。2 つ以上あるときだけ出す |
 | ゲーム一覧 | `ViewHost`（ContentControl） | 選んだビューを表示する |
 | ステータスバー | `StatusText` | スキャンや IGDB の結果、起動・終了のお知らせ |
 
 ### 一覧の絞り込み
 
-`LibraryService.Games` から `ICollectionView` を作り、名前順に並べています。表示するのは、次をすべて満たすゲームです（`Matches`）。
+`LibraryService.Games` から `ICollectionView` を作り、名前順に並べています。どのゲームを出すかは、絞り込みのプラグイン（`IGameFilter`）が作った部品をまとめる `FilterList` が決めます。
 
-1. サイドバーで選んだ項目に入っている（`TreeItem.Games`）。「すべてのゲーム」とツリーでは、非表示でないすべて。
-2. 絞り込みのチップをすべて満たす。
-3. 検索語が `DisplayName` か `Name` に含まれる（大文字と小文字は区別しない）。
+- すべての部品の `Matches` を満たすゲームを出します。部品が 1 つも無ければ、すべてのゲームを出します。
+- 非表示のゲームは、どれかの部品の `ShowsHidden` が true のときだけ出します。
+- 部品どうしは互いを知りません。「ほかの条件を満たすゲーム」や「条件を保存する操作」は、`IGameFilterHost` を通して受け取ります。
+- プラグインを足したり消したりしても、残る部品は作り直しません。入力中の検索語や選んだタグが消えないようにするためです。
+- 部品が例外を出したら、その部品だけを外して続けます。
 
-### サイドバーの更新
+ゲームやタグが変わると `RefreshAll`、条件だけが変わると `RefreshList` を呼びます。
 
-`RefreshFilters` は、ゲームやタグが変わるたびに `FilterForest.Build` で木を作り直します。選択は `TreeItem.Key` で保ちます。作り直し中に選択変更のイベントが走らないよう、`_updatingFilters` で止めています。
-
-並べ替えのドラッグは、同じ階層の中だけで受け付けます。入る位置は `FindDropPosition` で求め、青い線（`DropLine`）で示します。
+検索は、`DisplayName` か `Name` に検索語が含まれるかを、大文字と小文字を区別せずに調べます。
 
 ### ビュー
 
-一覧の見せ方は `IGameView` で差し替えられます。標準のカード（`CardView`）もプラグインのビューも同じ形で扱い、`ShowView` で `ViewHost` に入れます。
+一覧の見せ方は、すべて `IGameView` のプラグインです。`ShowView` で `ViewHost` に入れます。1 つも無ければ一覧は出さず、追加を促す案内（`EmptyState`）だけを出します。
 
 - ビューには `IGameViewHost`（`GameViewHost`）を渡します。絞り込み済みの一覧、起動とお気に入りのコマンド、ビューごとの設定の保存があります。
 - ダブルクリックでの起動と右クリックのメニュー（`GameMenu`）は、`ViewHost` がまとめて受け付けます。マウスの下の部品の `DataContext` が `Game` なら、そのゲームが対象です。
 - 並べ替えは、ビューを切り替えるたびに名前順に戻します。
-- 選んだビューがプラグインの削除で無くなったときや、作成に失敗したときは、標準のカードを表示します。
+- 選んだビューがプラグインの削除で無くなったときや、作成に失敗したときは、ほかのビューを表示します。
 
 ### ゲームカード
 
-カード（`CardView` の `GameCard` テンプレート）の上半分は、次の層を重ねて作っています。
+[カードのプラグイン](https://github.com/upnt/GameCont-plugin-view-cards)のカード（`GameCard` テンプレート）の上半分は、次の層を重ねて作っています。
 
 ```mermaid
 flowchart BT
@@ -73,11 +73,11 @@ flowchart BT
 
 | 操作 | 処理 |
 | --- | --- |
-| Ctrl+F | 検索欄にフォーカス |
-| Esc（検索欄で） | 検索語を消す |
+| Ctrl+F | 検索欄にフォーカス（検索のプラグイン） |
+| Esc（検索欄で） | 検索語を消す（検索のプラグイン） |
 | F5 | 再スキャンと、IGDB から未取得のタグの取得 |
 | ファイルをドロップ | ファイルごとに追加ダイアログを開く（一度に最大 10 個） |
-| サイドバーの項目をドラッグ | 同じ階層の中で表示順を並べ替える（Esc で取り消し） |
+| サイドバーの項目をドラッグ | 同じ階層の中で表示順を並べ替える（フィルターセットのプラグイン。Esc で取り消し） |
 
 ## EditGameWindow
 

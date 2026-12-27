@@ -1,6 +1,6 @@
 # 6. 拡張方法
 
-ストアへの対応、一覧の見せ方（ビュー）、ゲームの情報の取得は、プラグインで追加できます。GameCont 本体を変える必要はありません。
+ストアへの対応、一覧の見せ方（ビュー）、検索や絞り込み、ゲームの情報の取得は、プラグインで追加できます。GameCont 本体を変える必要はありません。
 
 ## プラグインのしくみ
 
@@ -9,7 +9,8 @@
 | インターフェイス | できること | 例 |
 | --- | --- | --- |
 | `IGameScanner` | インストール済みのゲームを見つける | [Steam](https://github.com/upnt/GameCont-plugin-steam) |
-| `IGameView` | 一覧の見せ方を追加する | [タイル](https://github.com/upnt/GameCont-plugin-view-tiles)、[リスト](https://github.com/upnt/GameCont-plugin-view-list) |
+| `IGameView` | 一覧の見せ方を追加する | [カード](https://github.com/upnt/GameCont-plugin-view-cards)、[タイル](https://github.com/upnt/GameCont-plugin-view-tiles)、[リスト](https://github.com/upnt/GameCont-plugin-view-list) |
+| `IGameFilter` | 画面に部品を足して、表示するゲームを絞り込む | [検索](https://github.com/upnt/GameCont-plugin-search)、[絞り込み](https://github.com/upnt/GameCont-plugin-tag-filter)、[フィルターセット](https://github.com/upnt/GameCont-plugin-filter-sets) |
 | `IMetadataProvider` | タグや画像を取得する（有効になるのは 1 つだけ） | [IGDB](https://github.com/upnt/GameCont-plugin-igdb) |
 | `IPluginSettings` | 「プラグイン」の画面に「設定...」を出す（上のどれかと一緒に実装する） | [IGDB](https://github.com/upnt/GameCont-plugin-igdb) |
 
@@ -33,8 +34,8 @@
 | `id` | 一意な ID。英小文字、数字、`-` だけ。フォルダー名と設定のキーになるので、公開したら変えない |
 | `version` | `1.2.3` の形。上げると「更新」が出る |
 | `author` | GitHub のユーザー名（配布元の一覧に載せるときは、リポジトリの所有者と同じにする） |
-| `category` | `store`、`view`、`metadata`。画面での見出しに使う |
-| `apiVersion` | ビルドに使った `PluginApiInfo.Version` |
+| `category` | `store`、`view`、`filter`、`metadata`。画面での見出しに使う |
+| `apiVersion` | ビルドに使った `PluginApiInfo.Version`。`IGameFilter` を使うには 2 以上 |
 
 ## プラグインを作る
 
@@ -138,6 +139,43 @@ public class NamesView : IGameView
 - 起動とお気に入りのボタンを置くときは、`host.LaunchCommand` と `host.ToggleFavoriteCommand` に `Game` を渡します。
 - 大きさなどの設定は `host.SetSetting` で保存し、`Create` の中で `host.GetSetting` で読みます。
 - 見た目をそろえるには、[テーマ](ui.md#テーマ)の `CardBrush` などを `{StaticResource}` で使います。カバー画像は `CoverConverter` で読み込みます。
+
+## 例：絞り込みを作る
+
+```csharp
+using System.Windows;
+using System.Windows.Controls;
+using GameCont.Models;
+using GameCont.Plugins;
+
+namespace GameCont.Plugin.FavoritesOnly;
+
+public class FavoritesOnly : IGameFilter
+{
+    public FilterPlacement Placement => FilterPlacement.Bar;   // ほかに Sidebar と Header
+    public IGameFilterControl Create(IGameFilterHost host) => new Control(host);
+
+    sealed class Control : CheckBox, IGameFilterControl
+    {
+        public Control(IGameFilterHost host)
+        {
+            Content = "お気に入りだけ";
+            Click += (_, _) => host.Refresh();   // 条件が変わったら知らせる
+        }
+
+        public FrameworkElement View => this;
+        public bool Matches(Game game) => IsChecked != true || game.IsFavorite;
+    }
+}
+```
+
+- 一覧に出るのは、入っているすべての部品の `Matches` を満たすゲームです。ほかの部品が無くても動くように作ります。
+- 非表示のゲームは、どれかの部品が `ShowsHidden` で true を返すときだけ対象になります。
+- 「選ぶと何本残るか」は、`host.GetCandidates` で数えます。
+- 条件に名前を付けて保存できるものは `SaveCommands` を実装します。`host.SaveCommands` を使う部品（絞り込みなど）に、保存のボタンが出ます。
+- 条件にタグを保存するときは、`SavedTags` で使っているタグを返し、`OnLibraryChanged` で `TagRules.Current.Resolve` を通して、名前の変更に合わせます。
+- 例外を出した部品は、アプリを起動し直すまで外されます。
+- タグを選ぶパネルは `TagPicker`、データの保存は `DataFile` を使えます。
 
 ## 色を変える
 

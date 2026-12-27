@@ -26,16 +26,24 @@ Name: "ja"; MessagesFile: "compiler:Languages\Japanese.isl"
 Name: "en"; MessagesFile: "compiler:Default.isl"
 
 [CustomMessages]
-ja.TypeStandard=標準（Steam などの対応アプリと IGDB。v0.1 と同じ機能）
-en.TypeStandard=Standard (Steam and other stores, and IGDB; same as v0.1)
-ja.TypeNone=プラグインなし（手動での追加だけ）
-en.TypeNone=No plugins (add games manually)
+ja.TypeStandard=標準（Steam、Epic Games、IGDB、カード）
+en.TypeStandard=Standard (Steam, Epic Games, IGDB, and Cards)
+ja.TypeNone=プラグインなし（ビューを追加するまで、一覧は表示されません）
+en.TypeNone=No plugins (games are not shown until you add a view)
 ja.TypeCustom=選んで入れる
 en.TypeCustom=Choose plugins
+ja.PluginCards=ビュー: カード（大きな画像）
+en.PluginCards=View: Cards (large images)
 ja.PluginTiles=ビュー: タイル（一度にたくさん表示）
 en.PluginTiles=View: Tiles (many games at once)
 ja.PluginList=ビュー: リスト（列で並べ替え）
 en.PluginList=View: List (sortable columns)
+ja.PluginSearch=検索（名前で探す）
+en.PluginSearch=Search (by name)
+ja.PluginTagFilter=絞り込み（タグで選ぶ）
+en.PluginTagFilter=Filter (by tags)
+ja.PluginFilterSets=フィルターセット（条件を保存して階層で整理）
+en.PluginFilterSets=Filter sets (save conditions as a tree)
 ja.PluginIgdb=IGDB（タグと画像の自動取得。あとで設定が必要）
 en.PluginIgdb=IGDB (tags and images; needs setup later)
 
@@ -55,12 +63,16 @@ Name: "custom"; Description: "{cm:TypeCustom}"; Flags: iscustom
 [Components]
 Name: "steam"; Description: "Steam"; Types: standard
 Name: "epic"; Description: "Epic Games"; Types: standard
-Name: "gog"; Description: "GOG"; Types: standard
-Name: "ubisoft"; Description: "Ubisoft Connect"; Types: standard
-Name: "battlenet"; Description: "Battle.net"; Types: standard
+Name: "gog"; Description: "GOG"
+Name: "ubisoft"; Description: "Ubisoft Connect"
+Name: "battlenet"; Description: "Battle.net"
 Name: "igdb"; Description: "{cm:PluginIgdb}"; Types: standard
+Name: "cards"; Description: "{cm:PluginCards}"; Types: standard
 Name: "tiles"; Description: "{cm:PluginTiles}"
 Name: "list"; Description: "{cm:PluginList}"
+Name: "search"; Description: "{cm:PluginSearch}"
+Name: "tagfilter"; Description: "{cm:PluginTagFilter}"
+Name: "filtersets"; Description: "{cm:PluginFilterSets}"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
@@ -79,6 +91,10 @@ Source: "{#PluginsDir}\battlenet\*"; DestDir: "{#PluginRoot}\battlenet"; Compone
 Source: "{#PluginsDir}\igdb\*"; DestDir: "{#PluginRoot}\igdb"; Components: igdb; Check: IsFirstPluginSetup; Flags: {#PluginFlags}
 Source: "{#PluginsDir}\view-tiles\*"; DestDir: "{#PluginRoot}\view-tiles"; Components: tiles; Check: IsFirstPluginSetup; Flags: {#PluginFlags}
 Source: "{#PluginsDir}\view-list\*"; DestDir: "{#PluginRoot}\view-list"; Components: list; Check: IsFirstPluginSetup; Flags: {#PluginFlags}
+Source: "{#PluginsDir}\view-cards\*"; DestDir: "{#PluginRoot}\view-cards"; Components: cards; Check: IsFirstPluginSetup; Flags: {#PluginFlags}
+Source: "{#PluginsDir}\search\*"; DestDir: "{#PluginRoot}\search"; Components: search; Check: IsFirstPluginSetup; Flags: {#PluginFlags}
+Source: "{#PluginsDir}\tag-filter\*"; DestDir: "{#PluginRoot}\tag-filter"; Components: tagfilter; Check: IsFirstPluginSetup; Flags: {#PluginFlags}
+Source: "{#PluginsDir}\filter-sets\*"; DestDir: "{#PluginRoot}\filter-sets"; Components: filtersets; Check: IsFirstPluginSetup; Flags: {#PluginFlags}
 
 [Icons]
 Name: "{autoprograms}\GameCont"; Filename: "{app}\GameCont.exe"

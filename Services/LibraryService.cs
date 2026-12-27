@@ -10,8 +10,8 @@ public class LibraryService(PluginManager plugins)
 {
     public ObservableCollection<Game> Games { get; } = [];
 
-    /// <summary>保存したフィルターセットの木の集まり</summary>
-    public FilterForest Forest { get; private set; } = new();
+    /// <summary>プラグインが保存している条件ごとの、使っているタグ</summary>
+    public Func<IEnumerable<IReadOnlyCollection<Tag>>> SavedTags { get; set; } = () => [];
 
     /// <summary>タグの名前の変更・統合と、すべてのゲームから外したタグ</summary>
     public TagRules Rules => TagRules.Current;
@@ -21,19 +21,15 @@ public class LibraryService(PluginManager plugins)
         TagRules.Current = LibraryStore.LoadRules(); // ゲームのタグ計算で使うので最初に読む
         foreach (var game in LibraryStore.Load())
             Games.Add(game);
-        Forest = LibraryStore.LoadForest();
     }
 
     public void Save() => LibraryStore.Save(Games);
-
-    public void SaveForest() => LibraryStore.SaveForest(Forest);
 
     public void SaveRules() => LibraryStore.SaveRules(Rules);
 
     public void SaveAll()
     {
         Save();
-        SaveForest();
         SaveRules();
     }
 
@@ -47,9 +43,11 @@ public class LibraryService(PluginManager plugins)
             .ThenBy(t => t.Name, StringComparer.CurrentCulture)
             .ToList();
 
-    /// <summary>フィルターセットの条件に使われているタグ（まだどのゲームにも付いていないものを含む）</summary>
-    public IEnumerable<Tag> ConditionTags() =>
-        TagService.AllConditions(Forest).SelectMany(c => c.Tags).Where(t => !Rules.IsHidden(t)).Distinct();
+    /// <summary>保存した条件に使われているタグ（まだどのゲームにも付いていないものを含む）</summary>
+    public IEnumerable<Tag> ConditionTags() => SavedTags().SelectMany(tags => tags).Where(t => !Rules.IsHidden(t)).Distinct();
+
+    /// <summary>このタグを使っている、保存した条件の数</summary>
+    public int CountConditions(Tag tag) => SavedTags().Count(tags => tags.Contains(tag));
 
     public void Add(Game game)
     {

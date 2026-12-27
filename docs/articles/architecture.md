@@ -6,7 +6,7 @@ GameCont は、本体と、あとから追加するプラグインに分かれ�
 flowchart TD
     subgraph UI["UI（画面）"]
         MW[MainWindow]
-        CV["CardView（標準のビュー）"]
+        FL["FilterList（絞り込みの部品）"]
         PW[PluginManagerWindow]
         EW["EditGameWindow / TagManagerWindow など"]
     end
@@ -21,18 +21,19 @@ flowchart TD
 
     subgraph PL["プラグイン（%AppData%/GameCont/plugins）"]
         S1["対応アプリ<br/>Steam、Epic Games、GOG<br/>Ubisoft Connect、Battle.net"]
-        V1["ビュー<br/>タイル、リスト"]
+        V1["ビュー<br/>カード、タイル、リスト"]
+        F1["検索と絞り込み<br/>検索、絞り込み、フィルターセット"]
         I1["ゲームの情報<br/>IGDB"]
     end
 
     subgraph API["GameCont.PluginApi"]
-        IF["IGameScanner / IGameView<br/>IMetadataProvider / IPluginSettings"]
+        IF["IGameScanner / IGameView / IGameFilter<br/>IMetadataProvider / IPluginSettings"]
         G["Game / Tag など（Models）"]
     end
 
     MW --> LS
     MW --> GL
-    MW --> CV
+    MW --> FL
     MW --> EW
     MW --> PW
     PW --> PM
@@ -42,7 +43,8 @@ flowchart TD
     PM -- 読み込んで使う --> PL
     PL -- 実装する --> API
     PC --> GH[("GitHub<br/>一覧（Pages）と zip（Releases）")]
-    ST --> JSON[("library.json、filters.json<br/>tags.json、settings.json")]
+    ST --> JSON[("library.json、tags.json<br/>settings.json")]
+    F1 --> FJ[("filters.json")]
     S1 --> OS[("レジストリ<br/>ランチャーの設定ファイル")]
     I1 --> IG[("IGDB API")]
 ```
@@ -54,8 +56,8 @@ flowchart TD
 | --- | --- | --- |
 | [UI](ui.md) | 画面の表示と、ユーザー操作の受け付け | `MainWindow`、`EditGameWindow` |
 | [Services](services.md) | ライブラリの管理、保存、ゲームの起動 | `LibraryService`、`LibraryStore`、`TagService`、`GameLauncher`、`PluginManager` |
-| [プラグイン](plugins.md) | ストアへの対応、一覧の見せ方、ゲームの情報の取得 | `IGameScanner`、`IGameView`、`IMetadataProvider` の実装 |
-| [Models](models.md) | ゲームのデータと、画面表示用の値 | `Game`、`Tag`、`FilterForest`、`PlatformInfo` |
+| [プラグイン](plugins.md) | ストアへの対応、一覧の見せ方、検索と絞り込み、ゲームの情報の取得 | `IGameScanner`、`IGameView`、`IGameFilter`、`IMetadataProvider` の実装 |
+| [Models](models.md) | ゲームのデータと、画面表示用の値 | `Game`、`Tag`、`FilterCondition`、`PlatformInfo` |
 
 ## 設計上のポイント
 
@@ -65,7 +67,7 @@ flowchart TD
 
 ### 本体以外はプラグインにする
 
-本体は、どのストアやビューがあるかを知りません。`PluginManager` が読み込んだプラグインを、インターフェイスを通して順に使うだけです。標準のカードも `IGameView` の 1 つとして扱います。新しいストアやビューは、本体を変えずに追加できます（[拡張方法](extending.md) 参照）。
+本体は、どのストア、ビュー、絞り込みがあるかを知りません。`PluginManager` が読み込んだプラグインを、インターフェイスを通して順に使うだけです。どれが無くても動き、ビューが無ければ一覧を出さず、絞り込みが無ければすべてのゲームを出します。新しいストアやビューは、本体を変えずに追加できます（[拡張方法](extending.md) 参照）。
 
 プラグインごとに別の `AssemblyLoadContext` で読み込むので、使うライブラリの版がプラグインどうしで違っても混ざりません。約束（`PluginApi`）が合わないプラグインは、`apiVersion` で見分けて読み込みません。
 ### スキャンは UI を止めずに行う
@@ -101,5 +103,5 @@ GameCont はゲームを起動するアプリなので、**読み込んだ情報
 | IGDB の認証情報を DPAPI で暗号化して保存し、通信は `https://` だけで行う | `IgdbCredentialStore`、`IgdbClient` |
 | P/Invoke で使う DLL を System32 からだけ読み込む（DLL の植え付けを防ぐ） | `AssemblySecurity.cs` |
 | プラグインは `https://` でだけ取得し、SHA-256 が一覧と違うもの、フォルダーの外に書き込むもの、ID や DLL の名前がおかしいものを入れない（一覧も同じ配布元にあるので、配布元そのものが乗っ取られた場合は防げない） | `PluginCatalog`、`PluginManager` |
-| JSON は決まった型にだけ読み込む（任意の型を作らない） | `LibraryStore` |
+| JSON は決まった型にだけ読み込む（任意の型を作らない） | `DataFile` |
 | アプリ本体と公式のプラグインで外部の NuGet パッケージを使わない（依存パッケージの脆弱性を持ち込まない） | プロジェクト全体 |

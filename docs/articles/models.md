@@ -1,6 +1,6 @@
 # Models（データ）
 
-ゲームのデータと画面表示用の補助クラスです。プラグインからも使うもの（`Game`、`Tag`、`TagInfo`、`TagRules`、`PlayerCounts`、`IgdbInfo`、`PlatformInfo`）は `PluginApi/Models/` に、アプリだけで使うもの（`FilterSet`、`FilterForest`、`TreeItem`、`AppSettings`）は `Models/` にあります。
+ゲームのデータと画面表示用の補助クラスです。プラグインからも使うもの（`Game`、`Tag`、`TagInfo`、`TagRules`、`FilterCondition`、`PlayerCounts`、`IgdbInfo`、`PlatformInfo`）は `PluginApi/Models/` に、画面の設定（`AppSettings`）は `Models/` にあります。
 
 ## Game
 
@@ -44,7 +44,7 @@
 
 `ExecutablePath` や `IconPath` が変わると、読み込み済みのアイコンを破棄して再読み込みします。
 
-最終プレイ日時（`LastPlayed`）、起動回数（`PlayCount`）、プレイ時間（`PlaySeconds`）は、リストビューのプラグインで表示します。標準のカードには出しません。値は GameCont から起動した分だけで、Steam などのストアで遊んだ記録は含みません。
+最終プレイ日時（`LastPlayed`）、起動回数（`PlayCount`）、プレイ時間（`PlaySeconds`）は、リストビューのプラグインで表示します。カードには出しません。値は GameCont から起動した分だけで、Steam などのストアで遊んだ記録は含みません。
 
 ## Tag
 
@@ -58,9 +58,13 @@
 
 `TagInfo` は種類の表示名と、アプリが付ける基本のタグを持ちます。IGDB の英語名の翻訳表は、IGDB プラグインにあります。
 
+## FilterCondition
+
+タグの一覧と `ConditionOperator`（`Any` / `All` / `None`）の組です（`PluginApi/Models/FilterCondition.cs`）。`Items` を持つものはグループとして扱います。絞り込みとフィルターセットのプラグインが、条件の受け渡しに使います。
+
 ## FilterSet と FilterForest
 
-`FilterSet` は、名前を付けて保存した絞り込み条件です（`Models/FilterSet.cs`）。
+[フィルターセットのプラグイン](https://github.com/upnt/GameCont-plugin-filter-sets)にあるクラスです。`FilterSet` は、名前を付けて保存した絞り込み条件です。
 
 | プロパティ | 内容 |
 | --- | --- |
@@ -69,9 +73,7 @@
 | `Other` | どの子にも当てはまらないゲームを入れる「その他」。必要になるまで作らない |
 | `IsExpanded` | サイドバーで開いているか |
 
-`FilterCondition` は、タグの一覧と `ConditionOperator`（`Any` / `All` / `None`）の組です。`Items` を持つものはグループとして扱います。
-
-`FilterForest` は木の一覧（`Trees`）です（`Models/FilterForest.cs`）。木そのものも、条件を持たない `FilterSet` で表します。`Build` は各階層で次のように分けます。
+`FilterForest` は木の一覧（`Trees`）です。木そのものも、条件を持たない `FilterSet` で表します。`Build` は各階層で次のように分けます。
 
 - 条件を満たすフィルターセット**すべて**にゲームを入れる
 - どれも満たさなければ「その他」に入れる
@@ -79,7 +81,7 @@
 
 ## TreeItem
 
-サイドバーの項目 1 つ分です（`Models/TreeItem.cs`）。`FilterForest.Build` が作り、当てはまるゲーム（`Games`）と件数を持ちます。「すべてのゲーム」、木（`IsTree`）、フィルターセット、「その他」（`IsOther`）があります。
+サイドバーの項目 1 つ分で、フィルターセットのプラグインにあります。`FilterForest.Build` が作り、当てはまるゲーム（`Games`）と件数を持ちます。木（`IsTree`）、フィルターセット、「その他」（`IsOther`）があります。
 
 ## PlatformInfo
 

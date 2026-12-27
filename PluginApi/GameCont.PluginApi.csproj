@@ -20,7 +20,7 @@
   <!-- プラグインのリポジトリの lib/ に置く NuGet パッケージ。1 桁目は PluginApiInfo.Version と同じにする -->
   <PropertyGroup>
     <PackageId>GameCont.PluginApi</PackageId>
-    <PackageVersion>1.0.0</PackageVersion>
+    <PackageVersion>2.0.0</PackageVersion>
     <Authors>upnt</Authors>
     <Description>GameCont のプラグインを作るためのライブラリ</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
