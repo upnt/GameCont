@@ -149,6 +149,9 @@ public class NamesView : IGameView
 # 初回のみ：DocFX（ローカルツール）を復元
 dotnet tool restore
 
+# DocFX は参照しているプロジェクトをビルドしないので、先にビルドする
+dotnet build PluginApi -c Release
+
 # ドキュメントサイトを生成して、ブラウザで確認（http://localhost:8080）
 dotnet docfx docs/docfx.json --serve
 ```

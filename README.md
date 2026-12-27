@@ -57,6 +57,7 @@
 dotnet run                            # 実行
 dotnet test tests/GameCont.Tests      # テスト
 dotnet tool restore
+dotnet build PluginApi -c Release     # ドキュメントの準備
 dotnet docfx docs/docfx.json --serve  # ドキュメント（http://localhost:8080）
 ```
 

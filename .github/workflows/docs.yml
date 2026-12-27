@@ -25,6 +25,7 @@ jobs:
         with:
           global-json-file: global.json
       - run: dotnet tool restore
+      - run: dotnet build PluginApi -c Release # DocFX は、参照しているプロジェクトをビルドしない
       - run: dotnet docfx docs/docfx.json --warningsAsErrors
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main'
