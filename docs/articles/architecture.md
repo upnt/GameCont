@@ -1,67 +1,60 @@
 # 2. 全体構成
 
-GameCont は 4 つのレイヤーに分かれています。上のレイヤーは下のレイヤーを呼び出しますが、下から上は呼び出しません。
+GameCont は、本体と、あとから追加するプラグインに分かれています。どちらも共通のライブラリ `GameCont.PluginApi` を参照し、本体とプラグインが互いを直接参照することはありません。
 
 ```mermaid
 flowchart TD
     subgraph UI["UI（画面）"]
         MW[MainWindow]
-        EW[EditGameWindow]
-        FW[FilterSetEditorWindow]
-        TW[TagManagerWindow]
-        CC[CoverConverter]
+        CV["CardView（標準のビュー）"]
+        PW[PluginManagerWindow]
+        EW["EditGameWindow / TagManagerWindow など"]
     end
 
     subgraph SV["Services（処理）"]
         LS[LibraryService]
+        PM[PluginManager]
+        PC[PluginCatalog]
         GL[GameLauncher]
         ST[LibraryStore]
-        IH[IconHelper]
-        TS[TagService]
-        IG[IgdbTagService]
     end
 
-    subgraph SC["Scanners（ゲーム検出）"]
-        S1[SteamScanner]
-        S2[EpicScanner]
-        S3[GogScanner]
-        S4[UbisoftScanner]
-        S5[BattleNetScanner]
+    subgraph PL["プラグイン（%AppData%/GameCont/plugins）"]
+        S1["対応アプリ<br/>Steam、Epic Games、GOG<br/>Ubisoft Connect、Battle.net"]
+        V1["ビュー<br/>タイル、リスト"]
+        I1["ゲームの情報<br/>IGDB"]
     end
 
-    subgraph MD["Models（データ）"]
-        G[Game]
-        F["FilterForest / FilterSet"]
-        T[Tag]
-        P[PlatformInfo]
+    subgraph API["GameCont.PluginApi"]
+        IF["IGameScanner / IGameView<br/>IMetadataProvider / IPluginSettings"]
+        G["Game / Tag など（Models）"]
     end
 
     MW --> LS
     MW --> GL
+    MW --> CV
     MW --> EW
-    MW --> FW
-    MW --> TW
-    MW --> IG
-    TW --> TS
-    IG --> API[("IGDB API<br/>（設定したときだけ）")]
-    LS --> SC
+    MW --> PW
+    PW --> PM
+    PW --> PC
+    LS --> PM
     LS --> ST
-    ST --> JSON[("library.json<br/>filters.json<br/>tags.json")]
-    SC --> OS[("レジストリ<br/>ランチャーの設定ファイル")]
-    GL --> L[("各ストアのランチャー<br/>ゲームの実行ファイル")]
-    G -. アイコン取得 .-> IH
-    SC ~~~ MD
+    PM -- 読み込んで使う --> PL
+    PL -- 実装する --> API
+    PC --> GH[("GitHub<br/>一覧（Pages）と zip（Releases）")]
+    ST --> JSON[("library.json、filters.json<br/>tags.json、settings.json")]
+    S1 --> OS[("レジストリ<br/>ランチャーの設定ファイル")]
+    I1 --> IG[("IGDB API")]
 ```
-
-Models（データ）はすべてのレイヤーから使われるため、図では矢印を省略しています。
+本体も PluginApi を使いますが、図では矢印を省略しています。
 
 ## 各レイヤーの役割
 
 | レイヤー | 役割 | 主なクラス |
 | --- | --- | --- |
 | [UI](ui.md) | 画面の表示と、ユーザー操作の受け付け | `MainWindow`、`EditGameWindow` |
-| [Services](services.md) | ライブラリの管理、保存、ゲームの起動 | `LibraryService`、`LibraryStore`、`TagService`、`IgdbTagService`、`GameLauncher` |
-| [Scanners](scanners.md) | 各ストアのインストール情報からゲームを見つける | `IGameScanner` の実装 5 つ |
+| [Services](services.md) | ライブラリの管理、保存、ゲームの起動 | `LibraryService`、`LibraryStore`、`TagService`、`GameLauncher`、`PluginManager` |
+| [プラグイン](plugins.md) | ストアへの対応、一覧の見せ方、ゲームの情報の取得 | `IGameScanner`、`IGameView`、`IMetadataProvider` の実装 |
 | [Models](models.md) | ゲームのデータと、画面表示用の値 | `Game`、`Tag`、`FilterForest`、`PlatformInfo` |
 
 ## 設計上のポイント
@@ -70,10 +63,11 @@ Models（データ）はすべてのレイヤーから使われるため、図�
 
 `Game` は `INotifyPropertyChanged` を実装しているので、お気に入りやプレイ中の状態を変えると、対応するカードの表示が自動で更新されます。一覧の絞り込みと並び替えは、WPF の `ICollectionView` に任せています（[UI](ui.md) 参照）。
 
-### スキャナーは差し替え・追加しやすくする
+### 本体以外はプラグインにする
 
-ストアごとの検出処理は `IGameScanner` インターフェイスで統一しています。`LibraryService` はどのストアかを意識せずにスキャナーを順に呼び出し、結果を統合します。新しいストアに対応するときは、スキャナーを 1 つ追加して登録するだけで済みます（[拡張方法](extending.md) 参照）。
+本体は、どのストアやビューがあるかを知りません。`PluginManager` が読み込んだプラグインを、インターフェイスを通して順に使うだけです。標準のカードも `IGameView` の 1 つとして扱います。新しいストアやビューは、本体を変えずに追加できます（[拡張方法](extending.md) 参照）。
 
+プラグインごとに別の `AssemblyLoadContext` で読み込むので、使うライブラリの版がプラグインどうしで違っても混ざりません。約束（`PluginApi`）が合わないプラグインは、`apiVersion` で見分けて読み込みません。
 ### スキャンは UI を止めずに行う
 
 スキャンはレジストリやファイルを読むため時間がかかることがあります。スキャナーはバックグラウンドスレッドで実行し、結果の統合だけを UI スレッドで行います（[主要な処理の流れ](flows.md) 参照）。
@@ -91,6 +85,8 @@ GameCont はゲームを起動するアプリなので、**読み込んだ情報
 | 情報源 | 書き込める人 | 扱い |
 | --- | --- | --- |
 | `library.json`（`%AppData%`） | あなた自身だけ | 信頼する。ここを書き換えられる攻撃者は、すでにあなたの権限で何でもできるため |
+| 配布元の一覧にあるプラグイン | 各プラグインの作者 | GameCont の開発者がソースコードを確認して載せたものとして信頼する。`https://` でだけ取得し、SHA-256 を照合する |
+| ファイルから追加したプラグイン | 作った人 | 確認画面で、信頼できるか尋ねる |
 | `HKLM` のレジストリ（GOG、Ubisoft、Battle.net） | 管理者だけ | 信頼する |
 | Steam のフォルダー、Epic のマニフェスト（`ProgramData`） | 一般ユーザーも書き込めることがある | **信頼しない**。起動 URI に入れる値を検証・エスケープする |
 
@@ -104,5 +100,6 @@ GameCont はゲームを起動するアプリなので、**読み込んだ情報
 | カバー画像は `https://` とこの PC のファイルだけを読み込む（`http://` の盗聴・改ざんと、共有フォルダー経由の認証情報の送信を防ぐ） | `CoverConverter`、`EditGameWindow` |
 | IGDB の認証情報を DPAPI で暗号化して保存し、通信は `https://` だけで行う | `IgdbCredentialStore`、`IgdbClient` |
 | P/Invoke で使う DLL を System32 からだけ読み込む（DLL の植え付けを防ぐ） | `AssemblySecurity.cs` |
+| プラグインは `https://` でだけ取得し、SHA-256 が一覧と違うもの、フォルダーの外に書き込むもの、ID や DLL の名前がおかしいものを入れない（一覧も同じ配布元にあるので、配布元そのものが乗っ取られた場合は防げない） | `PluginCatalog`、`PluginManager` |
 | JSON は決まった型にだけ読み込む（任意の型を作らない） | `LibraryStore` |
-| アプリ本体で外部の NuGet パッケージを使わない（依存パッケージの脆弱性を持ち込まない） | プロジェクト全体 |
+| アプリ本体と公式のプラグインで外部の NuGet パッケージを使わない（依存パッケージの脆弱性を持ち込まない） | プロジェクト全体 |

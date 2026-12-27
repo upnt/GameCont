@@ -19,7 +19,7 @@ sequenceDiagram
     MW->>MW: 一覧を表示（RefreshAll）
     Note over MW: ウィンドウ表示完了（Loaded）
     MW->>LS: ScanAsync()
-    LS->>SC: Task.Run で全スキャナーを実行
+    LS->>SC: Task.Run でストアのプラグインを実行
     SC->>FS: インストール情報を読む
     FS-->>SC: 
     SC-->>LS: 見つかったゲーム / エラー
@@ -29,9 +29,34 @@ sequenceDiagram
     MW->>MW: ステータス表示、一覧を更新
 ```
 
-IGDB を設定しているときは、スキャンのあとに、まだタグを取得していないゲームのタグを取得します（`IgdbTagService.FetchMissingAsync`）。
+起動時には、`LibraryService.Load` の前に `PluginManager.LoadAll` でプラグインを読み込みます。ストアのプラグインが 1 つも無ければ、スキャンはしません。
+
+IGDB プラグインを設定しているときは、スキャンのあとに、まだタグを取得していないゲームのタグを取得します（`IMetadataProvider.FetchAsync`）。
 
 統合のルールは [Services の LibraryService](services.md#スキャン結果の統合ルール) を参照してください。
+
+## プラグインの追加
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as ユーザー
+    participant W as PluginManagerWindow
+    participant C as PluginCatalog
+    participant G as GitHub
+    participant M as PluginManager
+
+    U->>W: 「プラグイン」を開く
+    W->>C: FetchAsync()
+    C->>G: 一覧 plugins.json（GitHub Pages）
+    U->>W: 「インストール」
+    W->>C: DownloadAsync(plugin)
+    C->>G: zip（各プラグインの Release）
+    C->>C: SHA-256 を一覧の値と比べる
+    W->>M: Install(zip, plugin)
+    M->>M: 別のフォルダーに展開して検査 → 置き換え → 読み込み
+    Note over W: 画面を閉じると、ビューの一覧を作り直してスキャンする
+```
 
 ## ゲームの起動とプレイ時間の計測
 
@@ -65,7 +90,7 @@ sequenceDiagram
 ```
 
 - 起動に失敗したとき（実行ファイルが無いなど）は、エラーメッセージを表示します。起動回数は増やしません。
-- `Exited` イベントはバックグラウンドスレッドで発生するため、`Dispatcher.Invoke` で UI スレッドに戻してから値を更新します。
+- `Exited` イベントはバックグラウンドスレッドで発生するため、`Dispatcher.BeginInvoke` で UI スレッドに戻してから値を更新します。`Invoke` で待つと、`Process` のロックを取り合って固まります。
 - URI で起動したゲームは、GameCont からはプロセスがわからないため、プレイ時間を測りません（[既知の制限](limitations.md)）。
 
 ## ゲームの追加と編集

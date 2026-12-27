@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Windows;
 using GameCont.Models;
+using GameCont.Plugins;
 using GameCont.Services;
-using GameCont.Services.Igdb;
 using Microsoft.Win32;
 
 namespace GameCont;
@@ -13,7 +13,7 @@ public partial class EditGameWindow : Window
 
     readonly Game? _game;
     readonly LibraryService _library;
-    readonly IgdbTagService? _igdb;
+    readonly IMetadataProvider? _metadata; // 準備ができていないときは null
     IgdbInfo? _pendingIgdb;
     bool _igdbChanged;
 
@@ -27,14 +27,14 @@ public partial class EditGameWindow : Window
     /// <summary>保存されたゲーム（新規追加時は新しいインスタンス）</summary>
     public Game? Result { get; private set; }
 
-    public EditGameWindow(Game? game, string? presetPath, LibraryService library, IgdbTagService? igdb)
+    public EditGameWindow(Game? game, string? presetPath, LibraryService library, IMetadataProvider? metadata)
     {
         InitializeComponent();
         WindowTheme.UseDarkTitleBar(this);
         MaxHeight = SystemParameters.WorkArea.Height - 40;
         _game = game;
         _library = library;
-        _igdb = igdb;
+        _metadata = metadata is { IsConfigured: true } ? metadata : null;
         _added = game?.AddedTags.ToList() ?? [];
         _removed = game?.RemovedTags.ToList() ?? [];
         _favorite = game?.IsFavorite ?? false;
@@ -219,12 +219,12 @@ public partial class EditGameWindow : Window
         var info = CurrentIgdb;
         IgdbText.Text = info switch
         {
-            null when _igdb == null => "IGDB が未設定です（⚙ 設定から登録できます）",
+            null when _metadata == null => "「プラグイン」から IGDB を追加して設定すると使えます",
             null => _game == null ? "保存後に自動で照合します" : "まだ照合していません",
             { GameId: null } => "IGDB で見つかりませんでした",
             _ => $"{info.MatchedName}{(info.IsManualMatch ? "（手動で選択）" : "")}",
         };
-        IgdbButton.IsEnabled = _igdb != null;
+        IgdbButton.IsEnabled = _metadata != null;
 
         // 人数のタグは数が多いので、チップには並べず、人数の欄の横にまとめて出す
         var effective = EffectiveTags();
@@ -330,11 +330,10 @@ public partial class EditGameWindow : Window
 
     void ChooseIgdb_Click(object sender, RoutedEventArgs e)
     {
-        if (_igdb == null) return;
-        var query = _game?.Name ?? NameBox.Text;
-        var dialog = new IgdbMatchWindow(_igdb, string.IsNullOrWhiteSpace(query) ? NameBox.Text : query) { Owner = this };
-        if (dialog.ShowDialog() != true || dialog.Result == null) return;
-        _pendingIgdb = dialog.Result;
+        if (_metadata == null) return;
+        var query = string.IsNullOrWhiteSpace(_game?.Name) ? NameBox.Text : _game.Name;
+        if (_metadata.ChooseMatch(this, query) is not { } chosen) return;
+        _pendingIgdb = chosen;
         _igdbChanged = true;
         ShowTags();
     }

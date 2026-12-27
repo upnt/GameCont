@@ -1,5 +1,7 @@
 - name: 使い方
   items:
+    - name: プラグイン
+      href: plugins.md
     - name: 対応アプリと読み取る情報
       href: supported-apps.md
     - name: タグとフィルターセット

@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>GameCont</RootNamespace>
+    <AssemblyName>GameCont.PluginApi</AssemblyName>
+    <Product>GameCont</Product>
+    <Copyright>Copyright (c) 2026 upnt</Copyright>
+    <Version>0.0.0-dev</Version>
+    <!-- 固定する。アプリの番号に連動させると、新しいアプリで作ったプラグインを古いアプリが読み込めなくなる。
+         互換性は PluginApiInfo の番号で判断する -->
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+  </PropertyGroup>
+
+  <!-- プラグインのリポジトリの lib/ に置く NuGet パッケージ。1 桁目は PluginApiInfo.Version と同じにする -->
+  <PropertyGroup>
+    <PackageId>GameCont.PluginApi</PackageId>
+    <PackageVersion>1.0.0</PackageVersion>
+    <Authors>upnt</Authors>
+    <Description>GameCont のプラグインを作るためのライブラリ</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://upnt.github.io/GameCont/articles/extending.html</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/upnt/GameCont</RepositoryUrl>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="System.IO" />
+    <None Include="README.md" Pack="true" PackagePath="" />
+    <None Include="build/*" Pack="true" PackagePath="build" />
+  </ItemGroup>
+
+</Project>

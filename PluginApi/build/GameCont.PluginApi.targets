@@ -1,0 +1,32 @@
+<Project>
+
+  <PropertyGroup>
+    <!-- PluginApiInfo.Version と同じ値（ずれていないかは GameCont のテストで確かめる） -->
+    <GameContPluginApiVersion>1</GameContPluginApiVersion>
+  </PropertyGroup>
+
+  <!-- 配布用の zip（<ID>-<版>.zip）を作る。直下に plugin.json と DLL を置く -->
+  <Target Name="PackPlugin" DependsOnTargets="Build">
+    <Error Condition="'$(IsGameContPlugin)' != 'true'" Text="plugin.json がありません" />
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch($(GameContPluginJson), '&quot;assembly&quot;:\s*&quot;$(TargetFileName)&quot;'))"
+           Text="plugin.json の assembly を $(TargetFileName) にしてください" />
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch($(GameContPluginJson), '&quot;apiVersion&quot;:\s*$(GameContPluginApiVersion)\b'))"
+           Text="plugin.json の apiVersion を $(GameContPluginApiVersion) にしてください" />
+    <PropertyGroup>
+      <_PluginStaging>$(MSBuildProjectDirectory)\$(IntermediateOutputPath)plugin\</_PluginStaging>
+      <_PluginZip>$(GameContPackageDir)$(GameContPluginId)-$(Version).zip</_PluginZip>
+    </PropertyGroup>
+    <ItemGroup>
+      <_PluginFile Include="$(TargetPath);$(MSBuildProjectDirectory)\plugin.json" />
+      <!-- PluginApi はアプリのものを使うので入れない -->
+      <_PluginFile Include="@(ReferenceCopyLocalPaths)" Condition="'%(Extension)' == '.dll' and '%(Filename)' != 'GameCont.PluginApi'" />
+      <_PluginFile Include="$(MSBuildProjectDirectory)\..\LICENSE" Condition="Exists('$(MSBuildProjectDirectory)\..\LICENSE')" />
+    </ItemGroup>
+    <RemoveDir Directories="$(_PluginStaging)" />
+    <Copy SourceFiles="@(_PluginFile)" DestinationFiles="@(_PluginFile->'$(_PluginStaging)%(DestinationSubDirectory)%(Filename)%(Extension)')" />
+    <MakeDir Directories="$(GameContPackageDir)" />
+    <ZipDirectory SourceDirectory="$(_PluginStaging)" DestinationFile="$(_PluginZip)" Overwrite="true" />
+    <Message Importance="high" Text="$(_PluginZip)" />
+  </Target>
+
+</Project>

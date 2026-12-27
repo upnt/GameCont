@@ -1,6 +1,6 @@
 # GameCont
 
-この PC にインストールした **Steam / Epic Games / GOG / Ubisoft Connect / Battle.net** のゲームを、ひとつのライブラリで管理・起動する Windows アプリです。
+この PC のゲームを、ひとつのライブラリで管理・起動する Windows アプリです。**Steam / Epic Games / GOG / Ubisoft Connect / Battle.net** などへの対応は、プラグインで追加します。
 
 ![GameCont の画面（サンプルのゲーム）](docs/images/screenshot.png)
 
@@ -9,6 +9,16 @@
 
 > [!NOTE]
 > 個人が開発しているアプリです。Valve、Epic Games、GOG、Ubisoft、Blizzard Entertainment、Twitch（IGDB）、Microsoft とは関係がなく、各社の承認や後援を受けたものではありません。
+
+## プラグイン
+
+本体は手動での追加だけに対応しています。ほかの機能はプラグインで、インストールのときに「標準」（ストア 5 つと IGDB）、「プラグインなし」、個別の選択から選べます。あとから左下の「プラグイン」で、インターネット経由の追加もできます（[使い方](docs/articles/plugins.md)）。
+
+| 種類 | プラグイン |
+| --- | --- |
+| 対応アプリ | Steam、Epic Games、GOG、Ubisoft Connect、Battle.net |
+| ビュー（一覧の見せ方） | タイル（一度にたくさん表示）、リスト（列で並べ替え） |
+| ゲームの情報 | IGDB（タグと画像の自動取得） |
 
 ## 対応アプリ
 
@@ -24,9 +34,9 @@
 
 ## 機能
 
-- インストール済みゲームの自動検出と、実行ファイル・ショートカット・起動 URI の手動追加（ドラッグ＆ドロップ対応）
+- インストール済みゲームの自動検出（プラグイン）と、実行ファイル・ショートカット・起動 URI の手動追加（ドラッグ＆ドロップ対応）
 - 検索、お気に入り、非表示
-- タグでの絞り込み。[IGDB](https://www.igdb.com/) を設定すると、ジャンルやプレイ人数などのタグを自動で取得
+- タグでの絞り込み。[IGDB](https://www.igdb.com/) のプラグインを設定すると、ジャンルやプレイ人数などのタグを自動で取得
 - フィルターセット: 絞り込みを保存し、階層にしてツリー表示。人数別・ジャンル別のように、切り口の違うツリーを複数作れます
 - カバー画像（Steam と Epic Games は自動取得、その他は IGDB の画像か exe のアイコン。任意の画像も設定可能）
 
@@ -47,10 +57,11 @@
 dotnet run                            # 実行
 dotnet test tests/GameCont.Tests      # テスト
 dotnet tool restore
+dotnet build PluginApi -c Release     # ドキュメントの準備
 dotnet docfx docs/docfx.json --serve  # ドキュメント（http://localhost:8080）
 ```
 
-タグを push すると、GitHub Actions がインストーラーを作ります（[リリース手順](docs/articles/releasing.md)）。新しいランチャーへの対応は[拡張方法](docs/articles/extending.md)を参照してください。
+タグを push すると、GitHub Actions がインストーラーを作ります（[リリース手順](docs/articles/releasing.md)）。プラグインは 1 つずつ別のリポジトリ（[一覧](https://github.com/upnt/GameCont-plugins)）にあります。作り方は[拡張方法](docs/articles/extending.md)を参照してください。
 
 ## ライセンス
 

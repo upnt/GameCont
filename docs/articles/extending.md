@@ -1,40 +1,77 @@
 # 6. 拡張方法
 
-## 新しいストアに対応する
+ストアへの対応、一覧の見せ方（ビュー）、ゲームの情報の取得は、プラグインで追加できます。GameCont 本体を変える必要はありません。
 
-新しいストアのゲームを自動で見つけられるようにするには、スキャナーを 1 つ追加します。ここでは架空のストア「Example Store」を例に説明します。
+## プラグインのしくみ
 
-### 手順 1：プラットフォーム名と色を登録する
+プラグインは、`plugin.json` と DLL を直下に入れた zip です。DLL は `GameCont.PluginApi` を参照し、次のインターフェイスのどれかを実装した**公開クラス**（引数の無いコンストラクターを持つもの）を含みます。アプリがクラスを探して作るので、登録は要りません。1 つのプラグインに複数入れてもかまいません。
 
-`Models/PlatformInfo.cs` に定数を追加し、色と並び順にも加えます。画面と文書に書いてある対応アプリの一覧（`MainWindow`、`SettingsWindow`、`README.md`、`docs/index.md`、[対応アプリと読み取る情報](supported-apps.md)）にも足してください。
+| インターフェイス | できること | 例 |
+| --- | --- | --- |
+| `IGameScanner` | インストール済みのゲームを見つける | [Steam](https://github.com/upnt/GameCont-plugin-steam) |
+| `IGameView` | 一覧の見せ方を追加する | [タイル](https://github.com/upnt/GameCont-plugin-view-tiles)、[リスト](https://github.com/upnt/GameCont-plugin-view-list) |
+| `IMetadataProvider` | タグや画像を取得する（有効になるのは 1 つだけ） | [IGDB](https://github.com/upnt/GameCont-plugin-igdb) |
+| `IPluginSettings` | 「プラグイン」の画面に「設定...」を出す（上のどれかと一緒に実装する） | [IGDB](https://github.com/upnt/GameCont-plugin-igdb) |
 
-```csharp
-public const string ExampleStore = "Example Store";
+### plugin.json
 
-static readonly string[] Order = [Steam, Epic, Gog, Ubisoft, BattleNet, ExampleStore];
-
-static readonly Dictionary<string, string> KnownColors = new(StringComparer.OrdinalIgnoreCase)
+```json
 {
-    // ...
-    [ExampleStore] = "#FF6B9D",
-};
+  "id": "example-store",
+  "name": "Example Store",
+  "version": "1.0.0",
+  "category": "store",
+  "description": "Example Store のゲームを見つけます。",
+  "author": "your-github-name",
+  "apiVersion": 1,
+  "assembly": "GameCont.Plugin.ExampleStore.dll"
+}
 ```
 
-色を登録しなくても動きます。その場合は、名前から自動で選ばれた色になります。
+| 項目 | 内容 |
+| --- | --- |
+| `id` | 一意な ID。英小文字、数字、`-` だけ。フォルダー名と設定のキーになるので、公開したら変えない |
+| `version` | `1.2.3` の形。上げると「更新」が出る |
+| `author` | GitHub のユーザー名（配布元の一覧に載せるときは、リポジトリの所有者と同じにする） |
+| `category` | `store`、`view`、`metadata`。画面での見出しに使う |
+| `apiVersion` | ビルドに使った `PluginApiInfo.Version` |
 
-### 手順 2：スキャナーを作る
+## プラグインを作る
 
-`Services/Scanners/` に `IGameScanner` を実装したクラスを追加します。
+プラグインは、1 つずつ別のリポジトリで作ります。[ひな形](https://github.com/upnt/GameCont-plugin-template)の「Use this template」から始めるのが簡単です。
+
+プロジェクトは `net10.0-windows` のクラスライブラリで、NuGet パッケージの `GameCont.PluginApi` を参照します。nuget.org には公開していないので、ひな形の `lib/` と `nuget.config` を使います。`.csproj` の隣に `plugin.json` を置くと、次のコマンドで zip ができます。
+
+```powershell
+dotnet build src -c Release -t:PackPlugin   # artifacts/ に zip を作る
+```
+
+### 試す
+
+普段のライブラリに触れないよう、データの場所を変えて GameCont を起動し、「プラグイン」→「ファイルから追加...」で zip を選びます。
+
+```powershell
+$env:GAMECONT_DATA_DIR = "$PWD\artifacts\data"
+& "$env:LOCALAPPDATA\Programs\GameCont\GameCont.exe"
+```
+
+### 配布する
+
+1. `plugin.json` の `version` と同じ番号のタグ（`v1.0.0`）を push します。ひな形の設定で、GitHub Actions が zip を作り、証明書を付けて Release に載せます。
+2. [GameCont-plugins](https://github.com/upnt/GameCont-plugins) に、その版を登録する PR を出します。確認が済むと、アプリの一覧に載ります。更新するときも同じです。
+## 例：ストアに対応する
 
 ```csharp
 using GameCont.Models;
+using GameCont.Plugins;
 using Microsoft.Win32;
 
-namespace GameCont.Services.Scanners;
+namespace GameCont.Plugin.ExampleStore;
 
 public class ExampleStoreScanner : IGameScanner
 {
-    public string Platform => PlatformInfo.ExampleStore;
+    public string Platform => "Example Store";
+    public string? Color => "#FF6B9D";   // 省略すると、名前から自動で決まる
 
     public IReadOnlyList<Game> Scan()
     {
@@ -56,7 +93,7 @@ public class ExampleStoreScanner : IGameScanner
                 Platform = Platform,
                 Name = name,
                 InstallPath = dir,
-                LaunchUri = $"examplestore://launch/{id}",
+                LaunchUri = $"examplestore://launch/{Uri.EscapeDataString(id)}",
                 IconPath = ScannerUtil.GuessMainExecutable(dir),
             });
         }
@@ -65,21 +102,6 @@ public class ExampleStoreScanner : IGameScanner
 }
 ```
 
-### 手順 3：スキャナーを登録する
-
-`Services/LibraryService.cs` のスキャナー一覧に追加します。
-
-```csharp
-readonly IGameScanner[] _scanners =
-[
-    new SteamScanner(),
-    // ...
-    new ExampleStoreScanner(),
-];
-```
-
-### スキャナーを作るときの決まり
-
 | 決まり | 理由 |
 | --- | --- |
 | `Id` は「接頭辞:ストア内の ID」にし、同じゲームなら毎回同じ値にする | 再スキャンで同じゲームと判定できないと、お気に入りやプレイ記録が消える |
@@ -87,18 +109,48 @@ readonly IGameScanner[] _scanners =
 | ゲーム一覧そのものが読めないときは例外を出す | 例外を出すと「スキャン失敗」として扱われ、そのストアのゲームが削除されずに残る。空のリストを返すと、全部アンインストールされたと判断される |
 | 1 本のゲームの情報が壊れているときは、そのゲームだけ飛ばす | ほかのゲームまで見つからなくなるのを防ぐ |
 | `LaunchUri` か `ExecutablePath` の少なくとも一方を入れる | どちらも無いと起動できない |
-| プレイ時間を測りたいなら `ExecutablePath` を使う | URI で起動するとプロセスを追跡できない |
+| URI に入れる値は検証するかエスケープし、推測した実行ファイルは起動に使わない | 意図しないプログラムを実行しないため（[セキュリティ上の配慮](architecture.md#セキュリティ上の配慮)） |
 | 画面の部品に触れない | `Scan()` はバックグラウンドスレッドで実行される |
+
+## 例：ビューを作る
+
+```csharp
+using System.Windows;
+using System.Windows.Controls;
+using GameCont.Models;
+using GameCont.Plugins;
+
+namespace GameCont.Plugin.NamesView;
+
+public class NamesView : IGameView
+{
+    public string Id => "names";
+    public string Name => "名前だけ";
+    public string Glyph => "≡";
+
+    public FrameworkElement Create(IGameViewHost host) =>
+        new ListBox { ItemsSource = host.Games, DisplayMemberPath = nameof(Game.DisplayName) };
+}
+```
+
+- 検索と絞り込みは `host.Games` に反映済みです。並べ替えは `host.Games.SortDescriptions` で変えられます。
+- ゲームを表す部品の `DataContext` を `Game` にしておくと（`ListBox` などの `ItemsSource` に渡せばそうなります）、ダブルクリックでの起動と右クリックのメニューが動きます。
+- 起動とお気に入りのボタンを置くときは、`host.LaunchCommand` と `host.ToggleFavoriteCommand` に `Game` を渡します。
+- 大きさなどの設定は `host.SetSetting` で保存し、`Create` の中で `host.GetSetting` で読みます。
+- 見た目をそろえるには、[テーマ](ui.md#テーマ)の `CardBrush` などを `{StaticResource}` で使います。カバー画像は `CoverConverter` で読み込みます。
 
 ## 色を変える
 
-色は `App.xaml` の `SolidColorBrush` リソースにまとめています（[UI のテーマ](ui.md#テーマ)）。ここを変えると、アプリ全体の色が変わります。プラットフォームの色は `PlatformInfo.KnownColors` で変えられます。
+色は `App.xaml` の `SolidColorBrush` リソースにまとめています（[UI のテーマ](ui.md#テーマ)）。ここを変えると、アプリ全体の色が変わります。プラットフォームの色は、プラグインの `IGameScanner.Color` か `PlatformInfo.Colors` で変えられます。
 
 ## このドキュメントを更新する
 
 ```powershell
 # 初回のみ：DocFX（ローカルツール）を復元
 dotnet tool restore
+
+# DocFX は参照しているプロジェクトをビルドしないので、先にビルドする
+dotnet build PluginApi -c Release
 
 # ドキュメントサイトを生成して、ブラウザで確認（http://localhost:8080）
 dotnet docfx docs/docfx.json --serve

@@ -1,6 +1,6 @@
 # Services（処理）
 
-`Services/` には、ライブラリの管理、保存、ゲームの起動など、画面に依存しない処理があります。
+`Services/` には、ライブラリの管理、保存、ゲームの起動、プラグインの管理など、画面に依存しない処理があります。プラグインからも使う `AppPaths`、`IconHelper`、`WindowTheme` は `PluginApi/Services/` にあります。
 
 ## LibraryService
 
@@ -15,7 +15,8 @@
 | `Load()` | 保存ファイルからライブラリ、フィルターセット、タグのルールを読み込む |
 | `Save()` / `SaveForest()` / `SaveRules()` | ライブラリ / フィルターセット / タグのルールを保存する |
 | `Add(game)` / `Remove(game)` | ゲームを追加・削除して保存する |
-| `ScanAsync()` | 全スキャナーを実行し、結果をライブラリに統合して保存する |
+| `IsScanned(game)` | 見つけたプラグインが今もあり、削除しても次のスキャンで戻ってくるゲームか |
+| `ScanAsync()` | ストアのプラグイン（`IGameScanner`）をすべて実行し、結果をライブラリに統合して保存する |
 
 ### スキャン結果の統合ルール
 
@@ -31,13 +32,13 @@
    - 今回のスキャンで見つからなかった
 4. 保存して、結果（`ScanResult`：検出数、新規数、削除数、エラー一覧）を返します。
 
-「スキャンが成功した」を条件にしているのは、ランチャーの設定が一時的に読めなかっただけで、そのストアのゲームがすべて消えてしまうのを防ぐためです。
+プラグインが無いストアは「成功した」に入らないので、プラグインを削除してもゲームは残ります。「スキャンが成功した」を条件にしているのは、ランチャーの設定が一時的に読めなかっただけで、そのストアのゲームがすべて消えてしまうのを防ぐためです。
 
 ## LibraryStore
 
-ライブラリ、フィルターセット、タグのルールを JSON ファイルに保存・読み込みする静的クラスです（`Services/LibraryStore.cs`）。
+ライブラリ、フィルターセット、タグのルール、画面の設定を JSON ファイルに保存・読み込みする静的クラスです（`Services/LibraryStore.cs`）。
 
-- 保存先は `%AppData%\GameCont` の `library.json`、`filters.json`、`tags.json` です。
+- 保存先は `%AppData%\GameCont` の `library.json`、`filters.json`、`tags.json`、`settings.json` です。
 - 日本語がそのまま読めるように、`JavaScriptEncoder.UnsafeRelaxedJsonEscaping` を使って `\uXXXX` 形式に変換しないようにしています。
 - 保存中にアプリが落ちてもファイルが壊れないよう、一度 `.tmp` に書いてから置き換えます。
 - 読み込みに失敗したときは、元のファイルを `.broken` にコピーしてから空の状態で起動します。次の保存で元のデータが上書きされても、`.broken` から復旧できます。
@@ -48,14 +49,32 @@
 
 タグ管理画面から使う、ライブラリ全体のタグ操作です（`Services/TagService.cs`）。名前の変更はルールとして記録するので、IGDB から取り直したタグにも効きます。足したタグとフィルターセットの条件も、同時に書き換えます。
 
-## IGDB
+## プラグインの管理
 
-`Services/Igdb/` にあります。[設定](igdb.md)したときだけ使います。
+`Services/Plugins/` にあります。
 
 | クラス | 役割 |
 | --- | --- |
+| `PluginManifest` | プラグインの説明書（`plugin.json`）と、その検査 |
+| `PluginManager` | 読み込み、インストール、削除。`Scanners`、`Views`、`Metadata` で機能を提供する |
+| `PluginLoadContext` | プラグイン 1 つ分の DLL の読み込み先 |
+| `PluginCatalog` | 配布元の一覧の取得と、zip のダウンロードと SHA-256 の確認 |
+
+- DLL はメモリに読んでから使うので、動いている間でもファイルを消せます。
+- 一度読み込んだ DLL は入れ替えられないため、更新は起動し直すと反映されます。追加と削除はすぐに反映されます。
+- インストールは、別のフォルダーに展開して確かめてから置き換えます。途中で失敗しても、今のプラグインは残ります。
+- 読み込めないプラグインがあっても、ほかのプラグインとアプリは動きます。理由は「プラグイン」の画面に出ます。
+
+## IGDB
+
+IGDB との通信は [IGDB プラグイン](https://github.com/upnt/GameCont-plugin-igdb)にあります。
+
+| クラス | 役割 |
+| --- | --- |
+| `IgdbPlugin` | プラグインの入口（`IMetadataProvider`、`IPluginSettings`） |
 | `IgdbClient` | API の呼び出し。1 秒あたり 4 回までに抑え、トークンはアプリ全体で共有する |
 | `IgdbTagService` | ゲームの照合と、タグへの変換。`MatcherVersion` を上げると、古い版で照合したゲームを次回に処理し直す |
+| `IgdbTranslations` | IGDB の英語名を日本語にする翻訳表 |
 | `IgdbCredentialStore` | クライアント ID とシークレットを DPAPI で暗号化して `igdb.dat` に保存する |
 
 ## GameLauncher
@@ -72,7 +91,7 @@
 
 ## IconHelper
 
-実行ファイルからアイコンを取り出す静的クラスです（`Services/IconHelper.cs`）。
+実行ファイルからアイコンを取り出す静的クラスです（`PluginApi/Services/IconHelper.cs`）。
 
 1. `PrivateExtractIcons`（user32.dll）で 128×128 ピクセルのアイコンを取り出します。
 2. 取り出せなかったとき（`.lnk` などアイコンを持たないファイル）は、`SHGetFileInfo`（shell32.dll）でシェルが表示するアイコンを取得します。
@@ -82,11 +101,11 @@
 
 ## WindowTheme
 
-ウィンドウのタイトルバーをダークモードにする補助クラスです（`Services/WindowTheme.cs`）。`DwmSetWindowAttribute` に `DWMWA_USE_IMMERSIVE_DARK_MODE`（20）を指定します。
+ウィンドウのタイトルバーをダークモードにする補助クラスです（`PluginApi/Services/WindowTheme.cs`）。`DwmSetWindowAttribute` に `DWMWA_USE_IMMERSIVE_DARK_MODE`（20）を指定します。
 
 ## CoverConverter
 
-カバー画像の URL またはファイルパスを WPF の画像に変換するコンバーターです（`CoverConverter.cs`）。画面（XAML）から使うため、`Services/` ではなくプロジェクト直下にあります。
+カバー画像の URL またはファイルパスを WPF の画像に変換するコンバーターです（`PluginApi/CoverConverter.cs`）。標準のカードと、プラグインのビューが使います。
 
 - 読み込めるのは **`https://` の URL と、この PC 上の画像ファイルだけ**です（`TryGetAllowedUri`）。`http://` は通信を盗み見・改ざんされるおそれがあるため、ネットワーク上の共有フォルダー（`\\サーバー\共有\…`）は接続時に Windows の認証情報が送られるおそれがあるため、読み込みません。
 - 画像は幅 464 ピクセルに縮小して読み込み、メモリ使用量を抑えます。

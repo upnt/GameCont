@@ -1,0 +1,16 @@
+<Project>
+
+  <!-- plugin.json のあるプロジェクト（プラグイン本体）だけに効く -->
+  <PropertyGroup Condition="Exists('$(MSBuildProjectDirectory)\plugin.json')">
+    <IsGameContPlugin>true</IsGameContPlugin>
+    <GameContPluginJson>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\plugin.json'))</GameContPluginJson>
+    <GameContPluginId>$([System.Text.RegularExpressions.Regex]::Match($(GameContPluginJson), '(?&lt;="id":\s*")[^"]+'))</GameContPluginId>
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($(GameContPluginJson), '(?&lt;="version":\s*")[^"]+'))</Version>
+    <!-- 使っている NuGet パッケージの DLL も zip に入れられるよう、出力にコピーする -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <SatelliteResourceLanguages Condition="'$(SatelliteResourceLanguages)' == ''">ja</SatelliteResourceLanguages>
+    <GameContPackageDir Condition="'$(GameContPackageDir)' == ''">$(MSBuildProjectDirectory)\..\artifacts\</GameContPackageDir>
+  </PropertyGroup>
+
+</Project>

@@ -7,11 +7,13 @@
 | `%AppData%\GameCont\library.json` | ライブラリ本体 |
 | `%AppData%\GameCont\filters.json` | フィルターセットの木の一覧（`Trees`。無ければ、以前の `classification.json` か `collections.json` から引き継ぐ） |
 | `%AppData%\GameCont\tags.json` | タグの名前変更・統合（`Aliases`）と、すべてのゲームから外したタグ（`Hidden`） |
-| `%AppData%\GameCont\igdb.dat` | IGDB の認証情報（暗号化済み。ほかの PC やユーザーでは復号できない） |
+| `%AppData%\GameCont\settings.json` | 選んでいるビュー（`View`）と、ビューごとの設定（`ViewSettings`） |
+| `%AppData%\GameCont\plugins\<ID>\` | 追加したプラグイン。1 つにつき 1 フォルダー |
+| `%AppData%\GameCont\igdb.dat` | IGDB プラグインの認証情報（暗号化済み。ほかの PC やユーザーでは復号できない） |
 | 各ファイル名 + `.tmp` | 保存中だけ作られる一時ファイル（通常は残らない） |
 | 各ファイル名 + `.broken` | 読み込みに失敗したときの退避コピー |
 
-`%AppData%` は通常 `C:\Users\<ユーザー名>\AppData\Roaming` です。データはこの PC の中にだけ保存します。外部と通信する内容は[通信するとき](supported-apps.md#通信するとき)を参照してください。
+`%AppData%` は通常 `C:\Users\<ユーザー名>\AppData\Roaming` です。環境変数 `GAMECONT_DATA_DIR` で別の場所に変えられます（開発用）。データはこの PC の中にだけ保存します。外部と通信する内容は[通信するとき](supported-apps.md#通信するとき)を参照してください。
 
 ## library.json の形式
 
@@ -85,7 +87,7 @@
 | `PlaySeconds` | 整数 | 保持 | 計測したプレイ時間（秒） |
 
 > [!WARNING]
-> アンインストールされた自動検出のゲームは、再スキャンのときにライブラリから削除されます。そのゲームのお気に入りやプレイ記録も一緒に消えます（[既知の制限](limitations.md)）。
+> アンインストールされた自動検出のゲームは、再スキャンのときにライブラリから削除されます。そのゲームのお気に入りやプレイ記録も一緒に消えます（[既知の制限](limitations.md)）。プラグインを削除しただけなら、ゲームは残ります。
 
 ## バックアップと移行
 

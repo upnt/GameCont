@@ -1,8 +1,9 @@
 using System.Text.RegularExpressions;
 
-namespace GameCont.Services.Scanners;
+namespace GameCont.Plugins;
 
-static partial class ScannerUtil
+/// <summary>ゲームを検出するときの補助処理</summary>
+public static partial class ScannerUtil
 {
     static readonly string[] ExcludedExeWords = ["unins", "crash", "setup", "redist", "vcredist", "dxsetup", "report", "helper", "install"];
 

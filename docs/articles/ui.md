@@ -8,8 +8,8 @@
 | `EditGameWindow` | ゲームの追加・編集（タグ、遊べる人数、IGDB との照合を含む） |
 | `FilterSetEditorWindow` | フィルターセットの条件の編集 |
 | `TagManagerWindow` | ライブラリ全体のタグの名前変更・統合・削除 |
-| `SettingsWindow` | IGDB の設定、バージョンの表示 |
-| `IgdbMatchWindow` | IGDB の候補から選び直す |
+| `PluginManagerWindow` | プラグインの追加、更新、削除、設定 |
+| `AboutWindow` | バージョンの表示 |
 | `NewTagWindow`、`RenameTagWindow`、`TextInputWindow` | 名前などを入力する小さなダイアログ |
 
 `TagPicker` は、タグを検索しながら選ぶ部品です。メイン画面の絞り込み、条件の編集、ゲームの編集で使います。
@@ -22,7 +22,8 @@
 | フィルターセット | `NodeTree`（TreeView） | ツリー、フィルターセット、「その他」（[TreeItem](models.md#treeitem)） |
 | ヘッダー | `TitleText`、`CountText`、`SearchBox` | 選んでいる項目の道筋、表示件数、検索欄 |
 | 絞り込み | `FilterButton`、`ChipList`、`QuickActions` | 選んだタグのチップと、保存のボタン |
-| ゲーム一覧 | `GameList`（ListBox + WrapPanel） | カードを折り返して並べる |
+| ビューの切り替え | `ViewSwitcher` | 標準のカードと、プラグインのビューのボタン |
+| ゲーム一覧 | `ViewHost`（ContentControl） | 選んだビューを表示する |
 | ステータスバー | `StatusText` | スキャンや IGDB の結果、起動・終了のお知らせ |
 
 ### 一覧の絞り込み
@@ -39,9 +40,18 @@
 
 並べ替えのドラッグは、同じ階層の中だけで受け付けます。入る位置は `FindDropPosition` で求め、青い線（`DropLine`）で示します。
 
+### ビュー
+
+一覧の見せ方は `IGameView` で差し替えられます。標準のカード（`CardView`）もプラグインのビューも同じ形で扱い、`ShowView` で `ViewHost` に入れます。
+
+- ビューには `IGameViewHost`（`GameViewHost`）を渡します。絞り込み済みの一覧、起動とお気に入りのコマンド、ビューごとの設定の保存があります。
+- ダブルクリックでの起動と右クリックのメニュー（`GameMenu`）は、`ViewHost` がまとめて受け付けます。マウスの下の部品の `DataContext` が `Game` なら、そのゲームが対象です。
+- 並べ替えは、ビューを切り替えるたびに名前順に戻します。
+- 選んだビューがプラグインの削除で無くなったときや、作成に失敗したときは、標準のカードを表示します。
+
 ### ゲームカード
 
-カード（`GameCard` テンプレート）の上半分は、次の層を重ねて作っています。
+カード（`CardView` の `GameCard` テンプレート）の上半分は、次の層を重ねて作っています。
 
 ```mermaid
 flowchart BT
@@ -57,7 +67,7 @@ flowchart BT
 **削除**の動きは、ゲームの種類で変わります。
 
 - **手動で追加したゲーム**：確認してからライブラリから削除します。
-- **自動検出されたゲーム**：削除しても次のスキャンでまた見つかるので、代わりに非表示にするかを尋ねます。
+- **自動検出されたゲーム**：削除しても次のスキャンでまた見つかるので、代わりに非表示にするかを尋ねます。そのストアのプラグインが無いときは、手動で追加したゲームと同じように削除できます。
 
 ### キーボードとドラッグ＆ドロップ
 
@@ -93,6 +103,8 @@ flowchart BT
 | `TextBrush` | `#E8EAED` | 文字 |
 | `MutedBrush` | `#8B93A1` | 補足の文字 |
 | `AccentBrush` | `#4C8DFF` | 強調（ボタン、選択中） |
+
+リソース名はプラグインの画面からも使うので、変えるとプラグインが動かなくなります。
 
 タイトルバーは `WindowTheme.UseDarkTitleBar` でダークモードにしています。
 

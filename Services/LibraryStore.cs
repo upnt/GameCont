@@ -7,12 +7,12 @@ namespace GameCont.Services;
 /// <summary>ライブラリとフィルターセットを %AppData%\GameCont に JSON で保存する</summary>
 public static class LibraryStore
 {
-    public static string DataDirectory { get; } =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GameCont");
+    static string DataDirectory => AppPaths.DataDirectory;
 
     const string LibraryFile = "library.json";
     const string ForestFile = "filters.json";
     const string RulesFile = "tags.json";
+    const string SettingsFile = "settings.json";
 
     /// <summary>排他的に振り分けていた頃の木（1 つだけ）。移行のために読むだけ</summary>
     const string LegacyTreeFile = "classification.json";
@@ -44,6 +44,11 @@ public static class LibraryStore
     public static TagRules LoadRules() => Load<TagRules>(RulesFile) ?? new TagRules();
 
     public static void SaveRules(TagRules rules) => Save(RulesFile, rules);
+
+    /// <summary>画面の設定。まだ保存したことがなければ null</summary>
+    public static AppSettings? LoadSettings() => Load<AppSettings>(SettingsFile);
+
+    public static void SaveSettings(AppSettings settings) => Save(SettingsFile, settings);
 
     static List<T> LoadList<T>(string fileName) => Load<List<T>>(fileName) ?? [];
 

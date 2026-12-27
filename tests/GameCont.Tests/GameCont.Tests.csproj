@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\GameCont.csproj" />
+    <ProjectReference Include="..\SamplePlugin*\*.csproj" />
   </ItemGroup>
 
 </Project>
