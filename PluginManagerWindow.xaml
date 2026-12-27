@@ -12,7 +12,7 @@
     <DockPanel Margin="26,22,26,20">
         <TextBlock DockPanel.Dock="Top" Text="プラグイン" FontSize="20" FontWeight="SemiBold"/>
         <TextBlock DockPanel.Dock="Top" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,6,0,0" LineHeight="20"
-                   Text="対応するアプリ、一覧の見せ方、ゲームの情報の取得元を追加できます。プラグインは GameCont と同じ権限で動くので、ファイルから追加するときは信頼できるものだけにしてください。"/>
+                   Text="対応するアプリ、一覧の見せ方、検索や絞り込み、ゲームの情報の取得元を追加できます。プラグインは GameCont と同じ権限で動くので、ファイルから追加するときは信頼できるものだけにしてください。"/>
 
         <DockPanel DockPanel.Dock="Bottom" Margin="0,16,0,0">
             <Button x:Name="FileButton" Content="ファイルから追加..." Click="InstallFile_Click" ToolTip="プラグインの zip ファイルを選んで追加する"/>

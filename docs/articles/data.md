@@ -5,9 +5,9 @@
 | ファイル | 内容 |
 | --- | --- |
 | `%AppData%\GameCont\library.json` | ライブラリ本体 |
-| `%AppData%\GameCont\filters.json` | フィルターセットの木の一覧（`Trees`。無ければ、以前の `classification.json` か `collections.json` から引き継ぐ） |
+| `%AppData%\GameCont\filters.json` | フィルターセットのプラグインが保存する木の一覧（`Trees`。無ければ、以前の `classification.json` か `collections.json` から引き継ぐ） |
 | `%AppData%\GameCont\tags.json` | タグの名前変更・統合（`Aliases`）と、すべてのゲームから外したタグ（`Hidden`） |
-| `%AppData%\GameCont\settings.json` | 選んでいるビュー（`View`）と、ビューごとの設定（`ViewSettings`） |
+| `%AppData%\GameCont\settings.json` | 選んでいるビュー（`View`）、ビューごとの設定（`ViewSettings`）、以前の版からの更新を見分ける番号（`Layout`） |
 | `%AppData%\GameCont\plugins\<ID>\` | 追加したプラグイン。1 つにつき 1 フォルダー |
 | `%AppData%\GameCont\igdb.dat` | IGDB プラグインの認証情報（暗号化済み。ほかの PC やユーザーでは復号できない） |
 | 各ファイル名 + `.tmp` | 保存中だけ作られる一時ファイル（通常は残らない） |

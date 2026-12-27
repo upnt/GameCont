@@ -42,8 +42,8 @@ Assert-Plugins '' 'プラグインなしの上書き'
 Invoke-Uninstall
 
 # 選んで入れる
-Invoke-Setup $setup '/COMPONENTS=steam,tiles'
-Assert-Plugins 'steam view-tiles' '選んで入れる'
+Invoke-Setup $setup '/COMPONENTS=steam,cards,filtersets'
+Assert-Plugins 'filter-sets steam view-cards' '選んで入れる'
 Invoke-Uninstall
 Remove-Item $plugins -Recurse
 
@@ -55,7 +55,7 @@ foreach ($name in $expected) {
     if (-not (Get-Item "$app\licenses\$name.txt" -ErrorAction Ignore).Length) { throw "ライセンスの $name.txt がありません" }
 }
 
-Assert-Plugins 'battlenet epic gog igdb steam ubisoft' '標準'
+Assert-Plugins 'epic igdb steam view-cards' '標準'
 
 $process = Start-Process $exe -PassThru
 Start-Sleep 5
@@ -68,10 +68,10 @@ $process.WaitForExit()
 New-Item (Split-Path $data) -ItemType Directory -Force | Out-Null
 '[]' | Set-Content $data
 # アプリで削除したプラグインは、上書きインストールで戻らない。残りはアンインストールしても残る
-Remove-Item "$plugins\gog" -Recurse
+Remove-Item "$plugins\epic" -Recurse
 Invoke-Setup $setup
-Assert-Plugins 'battlenet epic igdb steam ubisoft' '標準の上書き'
+Assert-Plugins 'igdb steam view-cards' '標準の上書き'
 Invoke-Uninstall
-Assert-Plugins 'battlenet epic igdb steam ubisoft' 'アンインストール'
+Assert-Plugins 'igdb steam view-cards' 'アンインストール'
 if (-not (Test-Path $data)) { throw 'アンインストールでライブラリのデータが消えました' }
 'OK'

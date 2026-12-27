@@ -10,7 +10,7 @@ using GameCont.Models;
 
 namespace GameCont;
 
-/// <summary>タグを検索しながら選ぶパネル。メイン画面の絞り込みとフィルターセットの条件画面で使う</summary>
+/// <summary>タグを検索しながら選ぶパネル。ゲームの編集画面と、絞り込みやフィルターセットのプラグインで使う</summary>
 public partial class TagPicker : UserControl
 {
     static readonly CompareInfo Japanese = CultureInfo.GetCultureInfo("ja-JP").CompareInfo;

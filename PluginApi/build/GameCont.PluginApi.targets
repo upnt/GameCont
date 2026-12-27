@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <!-- PluginApiInfo.Version と同じ値（ずれていないかは GameCont のテストで確かめる） -->
-    <GameContPluginApiVersion>1</GameContPluginApiVersion>
+    <GameContPluginApiVersion>2</GameContPluginApiVersion>
   </PropertyGroup>
 
   <!-- 配布用の zip（<ID>-<版>.zip）を作る。直下に plugin.json と DLL を置く -->

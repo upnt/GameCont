@@ -26,7 +26,8 @@ public static class TagService
 
     /// <summary>
     /// すべてのゲームでタグの名前（と種類）を変える。変更先が既にあれば統合になる。
-    /// 自動で付くタグにも効くよう名前の変更ルールとして記録し、足したタグ・外したタグ・フィルターセットの条件も書き換える。
+    /// 自動で付くタグにも効くよう名前の変更ルールとして記録し、足したタグ・外したタグも書き換える。
+    /// プラグインが保存している条件は、プラグインがこのルールを見て書き換える。
     /// </summary>
     public static void Rename(LibraryService library, Tag from, Tag to)
     {
@@ -44,8 +45,6 @@ public static class TagService
             Replace(game.AddedTags, from, to);
             Replace(game.RemovedTags, from, to);
         }
-        foreach (var condition in AllConditions(library.Forest))
-            Replace(condition.Tags, from, to);
     }
 
     /// <summary>
@@ -68,16 +67,6 @@ public static class TagService
 
     /// <summary>名前の変更・統合のルールを解除する（自動で付くタグが元の名前に戻る）</summary>
     public static void RemoveAlias(LibraryService library, TagAlias alias) => library.Rules.Aliases.Remove(alias);
-
-    /// <summary>このタグを条件に使っているフィルターセットの数</summary>
-    public static int UsageInFilterSets(LibraryService library, Tag tag) =>
-        library.Forest.AllSets().Count(c => Flatten(c.Conditions).Any(x => x.Tags.Contains(tag)));
-
-    public static IEnumerable<FilterCondition> AllConditions(FilterForest forest) =>
-        forest.AllSets().SelectMany(c => Flatten(c.Conditions));
-
-    static IEnumerable<FilterCondition> Flatten(IEnumerable<FilterCondition> conditions) =>
-        conditions.SelectMany(c => Flatten(c.Items ?? []).Prepend(c));
 
     static void Replace(List<Tag> list, Tag from, Tag to)
     {

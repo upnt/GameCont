@@ -1,6 +1,6 @@
 # Services（処理）
 
-`Services/` には、ライブラリの管理、保存、ゲームの起動、プラグインの管理など、画面に依存しない処理があります。プラグインからも使う `AppPaths`、`IconHelper`、`WindowTheme` は `PluginApi/Services/` にあります。
+`Services/` には、ライブラリの管理、保存、ゲームの起動、プラグインの管理など、画面に依存しない処理があります。プラグインからも使う `AppPaths`、`DataFile`、`IconHelper`、`WindowTheme` は `PluginApi/Services/` にあります。
 
 ## LibraryService
 
@@ -9,11 +9,11 @@
 | メンバー | 内容 |
 | --- | --- |
 | `Games` | ライブラリの全ゲーム（`ObservableCollection<Game>`）。画面はこれを表示する |
-| `Forest` | フィルターセットの木の集まり（[FilterForest](models.md#filterset-と-filterforest)） |
+| `SavedTags` | プラグインが保存している条件の、使っているタグ。タグ管理とタグの候補に出す |
 | `Rules` | タグの名前変更・統合・削除のルール |
 | `AllTags()` | ライブラリ内のすべてのタグ |
-| `Load()` | 保存ファイルからライブラリ、フィルターセット、タグのルールを読み込む |
-| `Save()` / `SaveForest()` / `SaveRules()` | ライブラリ / フィルターセット / タグのルールを保存する |
+| `Load()` | 保存ファイルからライブラリとタグのルールを読み込む |
+| `Save()` / `SaveRules()` | ライブラリ / タグのルールを保存する |
 | `Add(game)` / `Remove(game)` | ゲームを追加・削除して保存する |
 | `IsScanned(game)` | 見つけたプラグインが今もあり、削除しても次のスキャンで戻ってくるゲームか |
 | `ScanAsync()` | ストアのプラグイン（`IGameScanner`）をすべて実行し、結果をライブラリに統合して保存する |
@@ -34,11 +34,11 @@
 
 プラグインが無いストアは「成功した」に入らないので、プラグインを削除してもゲームは残ります。「スキャンが成功した」を条件にしているのは、ランチャーの設定が一時的に読めなかっただけで、そのストアのゲームがすべて消えてしまうのを防ぐためです。
 
-## LibraryStore
+## LibraryStore と DataFile
 
-ライブラリ、フィルターセット、タグのルール、画面の設定を JSON ファイルに保存・読み込みする静的クラスです（`Services/LibraryStore.cs`）。
+`LibraryStore` は、ライブラリ、タグのルール、画面の設定を JSON ファイルに保存・読み込みする静的クラスです（`Services/LibraryStore.cs`）。読み書きそのものは、プラグインも使う `DataFile`（`PluginApi/Services/DataFile.cs`）が行います。
 
-- 保存先は `%AppData%\GameCont` の `library.json`、`filters.json`、`tags.json`、`settings.json` です。
+- 保存先は `%AppData%\GameCont` の `library.json`、`tags.json`、`settings.json` です。`filters.json` は、フィルターセットのプラグインが `DataFile` で読み書きします。
 - 日本語がそのまま読めるように、`JavaScriptEncoder.UnsafeRelaxedJsonEscaping` を使って `\uXXXX` 形式に変換しないようにしています。
 - 保存中にアプリが落ちてもファイルが壊れないよう、一度 `.tmp` に書いてから置き換えます。
 - 読み込みに失敗したときは、元のファイルを `.broken` にコピーしてから空の状態で起動します。次の保存で元のデータが上書きされても、`.broken` から復旧できます。
@@ -47,7 +47,7 @@
 
 ## TagService
 
-タグ管理画面から使う、ライブラリ全体のタグ操作です（`Services/TagService.cs`）。名前の変更はルールとして記録するので、IGDB から取り直したタグにも効きます。足したタグとフィルターセットの条件も、同時に書き換えます。
+タグ管理画面から使う、ライブラリ全体のタグ操作です（`Services/TagService.cs`）。名前の変更はルールとして記録するので、IGDB から取り直したタグにも効きます。足したタグも同時に書き換えます。フィルターセットの条件は、プラグインがこのルールに合わせて書き換えます。そのため、プラグインを外している間に変えた名前も、入れ直したときに反映されます。
 
 ## プラグインの管理
 
@@ -56,7 +56,7 @@
 | クラス | 役割 |
 | --- | --- |
 | `PluginManifest` | プラグインの説明書（`plugin.json`）と、その検査 |
-| `PluginManager` | 読み込み、インストール、削除。`Scanners`、`Views`、`Metadata` で機能を提供する |
+| `PluginManager` | 読み込み、インストール、削除。`Scanners`、`Views`、`Filters`、`Metadata` で機能を提供する |
 | `PluginLoadContext` | プラグイン 1 つ分の DLL の読み込み先 |
 | `PluginCatalog` | 配布元の一覧の取得と、zip のダウンロードと SHA-256 の確認 |
 
@@ -105,7 +105,7 @@ IGDB との通信は [IGDB プラグイン](https://github.com/upnt/GameCont-plu
 
 ## CoverConverter
 
-カバー画像の URL またはファイルパスを WPF の画像に変換するコンバーターです（`PluginApi/CoverConverter.cs`）。標準のカードと、プラグインのビューが使います。
+カバー画像の URL またはファイルパスを WPF の画像に変換するコンバーターです（`PluginApi/CoverConverter.cs`）。ビューのプラグインが使います。
 
 - 読み込めるのは **`https://` の URL と、この PC 上の画像ファイルだけ**です（`TryGetAllowedUri`）。`http://` は通信を盗み見・改ざんされるおそれがあるため、ネットワーク上の共有フォルダー（`\\サーバー\共有\…`）は接続時に Windows の認証情報が送られるおそれがあるため、読み込みません。
 - 画像は幅 464 ピクセルに縮小して読み込み、メモリ使用量を抑えます。

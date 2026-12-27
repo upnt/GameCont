@@ -57,10 +57,10 @@ nuget.org に公開することにしたら、各リポジトリの `lib/` と `
 
 - .NET を同梱した x64 版です。管理者権限なしで `%LocalAppData%\Programs\GameCont` に入ります。
 - 新しい版は、そのまま上書きでインストールします。
-- 最初に入れるプラグインを選べます。標準（ストア 5 つと IGDB）、プラグインなし、個別の選択があります。中身は、作るときに GameCont-plugins の一覧から取った最新の版です。
+- 最初に入れるプラグインを選べます。標準（Steam、Epic Games、IGDB、カード）、プラグインなし、個別の選択があります。中身は、作るときに GameCont-plugins の一覧から取った最新の版です。
 - プラグインを置くのは、`%AppData%\GameCont\plugins` がまだ無いときだけです。すでにあれば選択画面を出さず、触りません。アプリで削除したものが戻ったり、更新したものが古くなったりするのを防ぐためです。
 - 選べるものを変えるときは、`GameCont.iss` の `[Components]` と `[Files]` を変えます。
-- 画面を出さずに入れるときは、`/TYPE=standard`、`/TYPE=none`、`/COMPONENTS=steam,tiles` のように選べます。
+- 画面を出さずに入れるときは、`/TYPE=standard`、`/TYPE=none`、`/COMPONENTS=steam,cards,search` のように選べます。
 - アンインストールしても `%AppData%\GameCont` のライブラリとプラグインは残ります。
 - インストール時に、GameCont と .NET のライセンスへの同意画面を出します。ライセンスの文書は `licenses` フォルダーに入ります。元の文章は `installer/licenses/` にあります。
 - 署名していないので、SmartScreen の警告が出ることがあります。「詳細情報」→「実行」で進めます。

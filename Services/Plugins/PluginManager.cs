@@ -27,7 +27,7 @@ public sealed class PluginManager(string directory)
     /// <summary>展開後の大きさの上限（zip 爆弾でディスクを埋められないようにする）</summary>
     const long MaxExtractedBytes = 200L * 1024 * 1024;
 
-    static readonly Type[] FeatureTypes = [typeof(IGameScanner), typeof(IGameView), typeof(IMetadataProvider), typeof(IPluginSettings)];
+    static readonly Type[] FeatureTypes = [typeof(IGameScanner), typeof(IGameView), typeof(IGameFilter), typeof(IMetadataProvider), typeof(IPluginSettings)];
 
     readonly List<InstalledPlugin> _installed = [];
 
@@ -41,6 +41,8 @@ public sealed class PluginManager(string directory)
     /// <summary>ビューと、選んだビューを覚えておくためのキー</summary>
     public IEnumerable<(string Key, IGameView View)> Views =>
         _installed.SelectMany(p => p.Features.OfType<IGameView>().Select(v => ($"{p.Manifest.Id}/{v.Id}", v)));
+
+    public IEnumerable<IGameFilter> Filters => Features<IGameFilter>();
 
     public IMetadataProvider? Metadata => Features<IMetadataProvider>().FirstOrDefault();
 

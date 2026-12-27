@@ -16,7 +16,7 @@ public sealed partial record PluginManifest
     public string Name { get; init; } = "";
     public string Version { get; init; } = "";
 
-    /// <summary>store / view / metadata。一覧での見出しに使うだけで、できることは変わらない</summary>
+    /// <summary>store / view / filter / metadata。一覧での見出しに使うだけで、できることは変わらない</summary>
     public string Category { get; init; } = "";
     public string Description { get; init; } = "";
     public string Author { get; init; } = "";

@@ -11,7 +11,7 @@ namespace GameCont;
 /// <summary>プラグインの一覧の 1 行。入っているものと、配布されているものを ID でまとめる</summary>
 public sealed class PluginRow(InstalledPlugin? installed, PluginManifest? available)
 {
-    static readonly string[] Categories = ["store", "view", "metadata"];
+    static readonly string[] Categories = ["store", "view", "filter", "metadata"];
 
     PluginManifest Shown => installed?.Manifest is { Version.Length: > 0 } manifest ? manifest : available ?? installed!.Manifest;
 
@@ -45,7 +45,8 @@ public sealed class PluginRow(InstalledPlugin? installed, PluginManifest? availa
     {
         0 => "対応アプリ",
         1 => "ビュー（一覧の見せ方）",
-        2 => "ゲームの情報",
+        2 => "検索と絞り込み",
+        3 => "ゲームの情報",
         _ => "その他",
     };
 }
@@ -61,13 +62,18 @@ public partial class PluginManagerWindow : Window
     /// <summary>プラグインが増減したか、設定が変わった可能性があるか</summary>
     public bool Changed { get; private set; }
 
-    public PluginManagerWindow(PluginManager plugins)
+    /// <param name="wanted">一覧を取得できたら、続けてインストールするもの</param>
+    public PluginManagerWindow(PluginManager plugins, Func<PluginManifest, bool>? wanted = null)
     {
         _plugins = plugins;
         InitializeComponent();
         WindowTheme.UseDarkTitleBar(this);
         ShowRows();
-        Loaded += async (_, _) => await ReloadAsync();
+        Loaded += async (_, _) =>
+        {
+            await ReloadAsync();
+            if (wanted != null) await InstallAsync(_available.Where(wanted).ToList());
+        };
         Closed += (_, _) => _closed.Cancel(); // 閉じたあとにインストールが進まないようにする
     }
 
@@ -130,17 +136,37 @@ public partial class PluginManagerWindow : Window
             : $"{plugin.Manifest.Name} を追加しました。";
     }
 
+    async Task InstallAsync(IReadOnlyList<PluginManifest> plugins)
+    {
+        var added = new List<string>();
+        foreach (var plugin in plugins.Where(p => p.IncompatibleReason == null))
+        {
+            var isInstalled = false;
+            await RunAsync($"{plugin.Name} をダウンロードしています...", async () =>
+            {
+                await DownloadAsync(plugin);
+                isInstalled = true;
+                return "";
+            }, $"{plugin.Name} をインストールできませんでした。");
+            if (!isInstalled) return; // 理由を出したまま止める。残りは一覧から入れられる
+            added.Add(plugin.Name);
+        }
+        if (added.Count > 0) ShowMessage(string.Join("、", added) + " を追加しました。");
+    }
+
+    async Task<string> DownloadAsync(PluginManifest plugin)
+    {
+        var zip = await _catalog.DownloadAsync(plugin, _closed.Token);
+        _closed.Token.ThrowIfCancellationRequested();
+        return Install(new MemoryStream(zip), plugin);
+    }
+
     static PluginRow? RowOf(object sender) => (sender as FrameworkElement)?.DataContext as PluginRow;
 
     async void Install_Click(object sender, RoutedEventArgs e)
     {
         if (RowOf(sender)?.Available is not { } plugin) return;
-        await RunAsync($"{plugin.Name} をダウンロードしています...", async () =>
-        {
-            var zip = await _catalog.DownloadAsync(plugin, _closed.Token);
-            _closed.Token.ThrowIfCancellationRequested();
-            return Install(new MemoryStream(zip), plugin);
-        }, "インストールできませんでした。");
+        await RunAsync($"{plugin.Name} をダウンロードしています...", () => DownloadAsync(plugin), "インストールできませんでした。");
     }
 
     async void InstallFile_Click(object sender, RoutedEventArgs e)

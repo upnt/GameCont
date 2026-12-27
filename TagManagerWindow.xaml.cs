@@ -16,11 +16,12 @@ public partial class TagManagerWindow : Window
     ListCollectionView? _view;
     Tag? _selectedTag;
 
-    /// <summary>何か変更したか（メイン画面の再描画用）</summary>
-    public bool Changed { get; private set; }
+    readonly Action _changed;
 
-    public TagManagerWindow(LibraryService library)
+    /// <param name="changed">変更して保存するたびに呼ぶ</param>
+    public TagManagerWindow(LibraryService library, Action changed)
     {
+        _changed = changed;
         _library = library;
         InitializeComponent();
         WindowTheme.UseDarkTitleBar(this);
@@ -76,7 +77,7 @@ public partial class TagManagerWindow : Window
 
         var games = _library.Games.Where(g => g.GetTags().Contains(row.Tag)).Select(g => g.DisplayName)
             .OrderBy(n => n, StringComparer.CurrentCulture).ToList();
-        var usage = TagService.UsageInFilterSets(_library, row.Tag);
+        var usage = _library.CountConditions(row.Tag);
         DetailKind.Text = row.Tag.KindLabel;
         DetailName.Text = row.Tag.Name;
         DetailInfo.Text = row.SourceLabel switch
@@ -84,7 +85,7 @@ public partial class TagManagerWindow : Window
             "基本" => "ゲームの情報（プラットフォーム・状態・プレイ人数）から自動で付くタグです。ここでは変更できません。",
             "IGDB" => "IGDB から取り込んだタグです。外したり名前を変えたりしても、取り直したときに同じ変更が効きます。",
             _ => "自分で足したタグです。",
-        } + (usage > 0 ? $"\n{usage} 個のフィルターセットの条件で使われています（名前を変えると条件も書き換わります）。" : "");
+        } + (usage > 0 ? $"\n{usage} 個の保存した条件で使われています（名前を変えると条件も書き換わります）。" : "");
         DetailGames.Text = $"付いているゲーム: {games.Count} 本"
                            + (games.Count > 0 ? "\n" + string.Join("、", games.Take(10)) + (games.Count > 10 ? $" ほか {games.Count - 10} 本" : "") : "");
     }
@@ -92,7 +93,7 @@ public partial class TagManagerWindow : Window
     void Commit()
     {
         _library.SaveAll();
-        Changed = true;
+        _changed(); // プラグインが条件のタグを書き換えてから、使っている数を出し直す
         Reload();
     }
 
@@ -114,12 +115,12 @@ public partial class TagManagerWindow : Window
     void Delete_Click(object sender, RoutedEventArgs e)
     {
         if (_selectedTag is not { } tag) return;
-        var usage = TagService.UsageInFilterSets(_library, tag);
+        var usage = _library.CountConditions(tag);
         var message = $"「{tag.Display}」をすべてのゲームから外しますか？"
                       + (TagService.SourceOf(_library, tag) == TagService.Source.Imported
                           ? "\nIGDB から取り直しても付きません（この画面からいつでも戻せます）。"
                           : "\n自分で足したタグなので、すべてのゲームから消えます。")
-                      + (usage > 0 ? $"\n\n{usage} 個のフィルターセットの条件で使われています。条件はそのまま残りますが、このタグには当てはまらなくなります。" : "");
+                      + (usage > 0 ? $"\n\n{usage} 個の保存した条件で使われています。条件はそのまま残りますが、このタグには当てはまらなくなります。" : "");
         if (MessageBox.Show(this, message, "GameCont", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         TagService.Delete(_library, tag);
         _selectedTag = null;
@@ -138,7 +139,7 @@ public partial class TagManagerWindow : Window
     {
         if ((sender as FrameworkElement)?.DataContext is not TagAlias alias) return;
         var answer = MessageBox.Show(this,
-            $"「{alias.From.Display} → {alias.To.Display}」のルールを解除しますか？\n自動で付くタグは元の名前に戻ります（自分で足したタグやフィルターセットの条件は、今の名前のままです）。",
+            $"「{alias.From.Display} → {alias.To.Display}」のルールを解除しますか？\n自動で付くタグは元の名前に戻ります（自分で足したタグや保存した条件は、今の名前のままです）。",
             "GameCont", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (answer != MessageBoxResult.Yes) return;
         TagService.RemoveAlias(_library, alias);

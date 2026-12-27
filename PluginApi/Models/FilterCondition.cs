@@ -2,72 +2,6 @@ using System.Text.Json.Serialization;
 
 namespace GameCont.Models;
 
-/// <summary>
-/// 名前を付けて保存した、タグの絞り込み条件（木構造の 1 ノード）。
-/// 子のフィルターセットは、このフィルターセットの結果をさらに絞り込む。
-/// </summary>
-public class FilterSet
-{
-    public string Id { get; set; } = Guid.NewGuid().ToString("N");
-    public string Name { get; set; } = "";
-
-    /// <summary>子のフィルターセット（並び順は表示だけに使う）</summary>
-    public List<FilterSet> Children { get; set; } = [];
-
-    /// <summary>
-    /// 子のフィルターセットのどれにも当てはまらないゲームを入れる「その他」。条件は持たないが、名前と子のフィルターセットを持てる。
-    /// 必要になるまで作らない（作らないと JSON にも書き出さない）。
-    /// </summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public FilterSet? Other { get; set; }
-
-    /// <summary>「その他」（無ければ作る）</summary>
-    [JsonIgnore]
-    public FilterSet OtherBucket => Other ??= FilterForest.NewOther();
-
-    /// <summary>旧形式（「その他」の名前だけを持っていた）の読み込み用。書き出しはしない</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? OtherName
-    {
-        get => null;
-        set { if (value != null && value != FilterForest.DefaultOtherName) OtherBucket.Name = value; }
-    }
-
-    /// <summary>サイドバーで子を開いているか</summary>
-    public bool IsExpanded { get; set; } = true;
-
-    /// <summary>true: すべての条件に一致（AND） / false: いずれかの条件に一致（OR）</summary>
-    public bool MatchAll { get; set; } = true;
-
-    /// <summary>条件。<see cref="FilterCondition.Items"/> を持つものはグループ（入れ子の条件）</summary>
-    public List<FilterCondition> Conditions { get; set; } = [];
-
-    /// <summary>「非表示」タグを含める条件があるか（あれば非表示のゲームも対象にする）</summary>
-    [JsonIgnore]
-    public bool IncludesHidden => Conditions.Any(c => c.IncludesTag(TagInfo.Hidden));
-
-    public bool Matches(Game game) => (!game.IsHidden || IncludesHidden) && MatchesConditions(game);
-
-    /// <summary>非表示の扱いを除いた、条件だけの判定</summary>
-    public bool MatchesConditions(Game game) =>
-        FilterCondition.MatchesAll(Conditions, MatchAll, game.GetTags().ToHashSet()) ?? false;
-
-    /// <summary>「（ノベル か ストーリー重視 を含む）かつ ホラー を含む」のような、条件を読み下した文章</summary>
-    public string Describe() => FilterCondition.DescribeAll(Conditions, MatchAll, nested: false);
-
-    /// <summary>
-    /// このフィルターセットの条件に、さらに条件を AND で足したもの（同じ階層に保存するときに使う）。
-    /// 元が「すべて」ならそのまま足し、「いずれか」なら元の条件をグループで包んでから足す。
-    /// </summary>
-    public List<FilterCondition> ConditionsAndAlso(IEnumerable<FilterCondition> extra)
-    {
-        var own = Conditions.Where(c => !c.IsEmpty).Select(c => c.Clone()).ToList();
-        if (!MatchAll && own.Count > 1)
-            own = [new FilterCondition { Items = own, MatchAny = true }];
-        return [.. own, .. extra.Select(c => c.Clone())];
-    }
-}
-
 [JsonConverter(typeof(JsonStringEnumConverter<ConditionOperator>))]
 public enum ConditionOperator
 {
@@ -87,7 +21,7 @@ public enum ConditionOperator
 /// </summary>
 public class FilterCondition
 {
-    /// <summary>画面で作れる入れ子の深さ（フィルターセットの条件全体を 1 段目と数える）</summary>
+    /// <summary>画面で作れる入れ子の深さ（条件全体を 1 段目と数える）</summary>
     public const int MaxDepth = 3;
 
     public List<Tag> Tags { get; set; } = [];
